@@ -134,6 +134,18 @@ pub enum Error {
         /// Achieved rank over the erased columns.
         rank: usize,
     },
+    /// Strict CSR check offset array did not start at `0`.
+    NonzeroCsrStart {
+        /// Initial offset at index `0`.
+        actual: usize,
+    },
+    /// Strict CSR column entry slice contained trailing entries past the final offset.
+    TrailingCsrEntries {
+        /// Final offset in `check_offsets`, giving the expected entry count.
+        expected: usize,
+        /// Actual length of `check_vars` supplied by the caller.
+        actual: usize,
+    },
 }
 
 impl Error {
@@ -287,6 +299,13 @@ impl fmt::Display for Error {
                     "erasure system is underdetermined: {unknowns} unknowns with rank {rank}"
                 )
             }
+            Self::NonzeroCsrStart { actual } => {
+                write!(f, "CSR offsets must start at 0, got {actual}")
+            }
+            Self::TrailingCsrEntries { expected, actual } => write!(
+                f,
+                "CSR column entries length {actual} exceeds final offset {expected}"
+            ),
         }
     }
 }
@@ -320,7 +339,7 @@ mod tests {
     #[test]
     fn all_variants_format_and_chain_sources() {
         let bp_err = bp_engine::DecodeError::InvalidScheduleSpan;
-        let variants: [Error; 25] = [
+        let variants: [Error; 27] = [
             Error::from(GraphError::EmptySupport),
             Error::from(CodeError::NotInformationSet),
             Error::from(MetricError::ImpossibleRow { row: 0 }),
@@ -366,6 +385,11 @@ mod tests {
                 unknowns: 4,
                 rank: 2,
             },
+            Error::NonzeroCsrStart { actual: 1 },
+            Error::TrailingCsrEntries {
+                expected: 2,
+                actual: 3,
+            },
         ];
         for err in &variants {
             assert!(!format!("{err}").is_empty());
@@ -375,6 +399,16 @@ mod tests {
         assert!(variants[3].source().is_some());
         assert!(variants[4].source().is_some());
         assert!(variants[5].source().is_none());
+        assert!(variants[25].source().is_none());
+        assert!(variants[26].source().is_none());
+        assert_eq!(
+            format!("{}", variants[25]),
+            "CSR offsets must start at 0, got 1"
+        );
+        assert_eq!(
+            format!("{}", variants[26]),
+            "CSR column entries length 3 exceeds final offset 2"
+        );
         let cap_err = gfm::bits::BitMatrix::zeros(usize::MAX, 1).unwrap_err();
         let cap = Error::from_gfm_capacity(cap_err);
         assert_eq!(

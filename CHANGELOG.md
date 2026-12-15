@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed strict CSR bounds diagnostics in `BinaryCode::{from_csr, from_logical_csr}`
+  and `WeightedCode::{from_csr, from_logical_csr}`: nonzero starting offsets now
+  report `Error::NonzeroCsrStart`, trailing column entries past the final offset
+  now report `Error::TrailingCsrEntries`, and row range overruns report the
+  first offending row with ordered `CsrRowRangePastEnd { row, end, len }` fields.
+
 ## [0.1.0] - Unreleased
 
 ### Added

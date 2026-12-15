@@ -44,8 +44,10 @@ impl BinaryCode {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::Graph`] or [`Error::Capacity`] when the CSR arrays are
-    /// malformed or exceed `u32` graph limits.
+    /// Returns [`Error::NonzeroCsrStart`] if `check_offsets[0] != 0`,
+    /// [`Error::TrailingCsrEntries`] if `check_vars.len()` exceeds the final
+    /// offset, or [`Error::Graph`] / [`Error::Capacity`] when the CSR arrays are
+    /// otherwise malformed or exceed `u32` graph limits.
     pub fn from_csr(
         variables: usize,
         check_offsets: &[usize],
@@ -68,8 +70,10 @@ impl BinaryCode {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::Graph`], [`Error::Capacity`], or [`Error::Allocation`]
-    /// on malformed rows or overflow.
+    /// Returns [`Error::NonzeroCsrStart`] if `check_offsets[0] != 0`,
+    /// [`Error::TrailingCsrEntries`] if `check_vars.len()` exceeds the final
+    /// offset, or [`Error::Graph`], [`Error::Capacity`], or
+    /// [`Error::Allocation`] on malformed rows, overflow, or reservation failure.
     pub fn from_logical_csr(
         variables: usize,
         check_offsets: &[usize],
@@ -431,11 +435,7 @@ pub(crate) fn validate_strict_csr_bounds(offsets: &[usize], vars_len: usize) -> 
         return Err(Error::Graph(GraphError::CsrOffsetsEmpty));
     }
     if offsets[0] != 0 {
-        return Err(Error::Graph(GraphError::CsrOffsetsNotMonotone {
-            row: 0,
-            previous: 0,
-            current: offsets[0],
-        }));
+        return Err(Error::NonzeroCsrStart { actual: offsets[0] });
     }
     for (idx, pair) in offsets.windows(2).enumerate() {
         if pair[1] < pair[0] {
@@ -446,13 +446,21 @@ pub(crate) fn validate_strict_csr_bounds(offsets: &[usize], vars_len: usize) -> 
             }));
         }
     }
+    for (row, pair) in offsets.windows(2).enumerate() {
+        if pair[1] > vars_len {
+            return Err(Error::Graph(GraphError::CsrRowRangePastEnd {
+                row,
+                end: pair[1],
+                len: vars_len,
+            }));
+        }
+    }
     let last = *offsets.last().expect("non-empty offsets");
-    if last != vars_len {
-        return Err(Error::Graph(GraphError::CsrRowRangePastEnd {
-            row: offsets.len() - 1,
-            end: vars_len,
-            len: last,
-        }));
+    if last < vars_len {
+        return Err(Error::TrailingCsrEntries {
+            expected: last,
+            actual: vars_len,
+        });
     }
     Ok(())
 }

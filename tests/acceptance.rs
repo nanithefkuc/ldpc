@@ -1527,7 +1527,23 @@ fn all_error_variants_constructed_by_public_apis() {
         }
     );
 
-    // Verify Display output is non-empty across all 22 always-available variants.
+    // 26. NonzeroCsrStart { .. }
+    let err_nonzero_start = BinaryCode::from_csr(4, &[1, 2], &[0]).unwrap_err();
+    assert_eq!(err_nonzero_start, Error::NonzeroCsrStart { actual: 1 });
+    assert!(err_nonzero_start.source().is_none());
+
+    // 27. TrailingCsrEntries { .. }
+    let err_trailing_csr = BinaryCode::from_csr(4, &[0, 2], &[0, 1, 2]).unwrap_err();
+    assert_eq!(
+        err_trailing_csr,
+        Error::TrailingCsrEntries {
+            expected: 2,
+            actual: 3
+        }
+    );
+    assert!(err_trailing_csr.source().is_none());
+
+    // Verify Display output is non-empty across all 24 always-available variants.
     for err in [
         &err_graph,
         &err_matrix,
@@ -1551,7 +1567,81 @@ fn all_error_variants_constructed_by_public_apis() {
         &err_contra,
         &err_inconsistent,
         &err_underdet,
+        &err_nonzero_start,
+        &err_trailing_csr,
     ] {
         assert!(!format!("{err}").is_empty());
+    }
+}
+
+#[test]
+fn strict_csr_bounds_diagnostics_across_constructors() {
+    let w1 = Weighted::new(Elem::<Gf4>::ONE).unwrap();
+    let cases: [(&[usize], &[u32], Error); 7] = [
+        (&[], &[], Error::Graph(GraphError::CsrOffsetsEmpty)),
+        (&[1, 2], &[0], Error::NonzeroCsrStart { actual: 1 }),
+        (
+            &[0, 2, 1],
+            &[0, 1],
+            Error::Graph(GraphError::CsrOffsetsNotMonotone {
+                row: 2,
+                previous: 2,
+                current: 1,
+            }),
+        ),
+        (
+            &[0, 3],
+            &[0, 1],
+            Error::Graph(GraphError::CsrRowRangePastEnd {
+                row: 0,
+                end: 3,
+                len: 2,
+            }),
+        ),
+        (
+            &[0, 1, 4, 5],
+            &[0, 1],
+            Error::Graph(GraphError::CsrRowRangePastEnd {
+                row: 1,
+                end: 4,
+                len: 2,
+            }),
+        ),
+        (
+            &[0],
+            &[0],
+            Error::TrailingCsrEntries {
+                expected: 0,
+                actual: 1,
+            },
+        ),
+        (
+            &[0, 2],
+            &[0, 1, 2],
+            Error::TrailingCsrEntries {
+                expected: 2,
+                actual: 3,
+            },
+        ),
+    ];
+
+    for (offsets, vars, expected) in cases {
+        let weights = vec![w1; vars.len()];
+        assert_eq!(
+            BinaryCode::from_csr(4, offsets, vars).unwrap_err(),
+            expected
+        );
+        assert_eq!(
+            BinaryCode::from_logical_csr(4, offsets, vars).unwrap_err(),
+            expected
+        );
+        assert_eq!(
+            WeightedCode::<Gf4>::from_csr(4, offsets, vars, &weights).unwrap_err(),
+            expected
+        );
+        assert_eq!(
+            WeightedCode::<Gf4>::from_logical_csr(4, offsets, vars, &weights).unwrap_err(),
+            expected
+        );
     }
 }

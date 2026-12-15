@@ -41,7 +41,10 @@ impl<F: Field> WeightedCode<F> {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::Graph`] or [`Error::Capacity`] on malformed CSR inputs or overflow.
+    /// Returns [`Error::NonzeroCsrStart`] if `check_offsets[0] != 0`,
+    /// [`Error::TrailingCsrEntries`] if `check_vars.len()` exceeds the final
+    /// offset, or [`Error::Graph`] / [`Error::Capacity`] on malformed CSR inputs
+    /// or overflow.
     pub fn from_csr(
         variables: usize,
         check_offsets: &[usize],
@@ -62,8 +65,10 @@ impl<F: Field> WeightedCode<F> {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::Graph`], [`Error::Capacity`], or [`Error::Allocation`] on invalid
-    /// inputs or overflow.
+    /// Returns [`Error::NonzeroCsrStart`] if `check_offsets[0] != 0`,
+    /// [`Error::TrailingCsrEntries`] if `check_vars.len()` exceeds the final
+    /// offset, or [`Error::Graph`], [`Error::Capacity`], or [`Error::Allocation`]
+    /// on invalid inputs or overflow.
     pub fn from_logical_csr(
         variables: usize,
         check_offsets: &[usize],

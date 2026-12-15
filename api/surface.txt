@@ -655,7 +655,12 @@ pub ldpc::error::Error::InvalidWindow::memory: usize
 pub ldpc::error::Error::InvalidWindow::width: usize
 pub ldpc::error::Error::Matrix(linear_code::error::CodeError)
 pub ldpc::error::Error::Metric(softmetric::error::MetricError)
+pub ldpc::error::Error::NonzeroCsrStart
+pub ldpc::error::Error::NonzeroCsrStart::actual: usize
 pub ldpc::error::Error::RateMatch(ratematch::error::RateMatchError)
+pub ldpc::error::Error::TrailingCsrEntries
+pub ldpc::error::Error::TrailingCsrEntries::actual: usize
+pub ldpc::error::Error::TrailingCsrEntries::expected: usize
 pub ldpc::error::Error::Underdetermined
 pub ldpc::error::Error::Underdetermined::rank: usize
 pub ldpc::error::Error::Underdetermined::unknowns: usize
