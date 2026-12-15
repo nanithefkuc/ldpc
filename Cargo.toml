@@ -1,0 +1,87 @@
+[package]
+name = "ldpc-codec"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+license = "MIT"
+repository = "https://github.com/nanithefkuc/ldpc"
+readme = "README.md"
+description = "Binary, non-binary, quasi-cyclic, spatially-coupled, and generalized LDPC codes"
+keywords = ["ldpc", "fec", "error-correction", "coding-theory", "no-std"]
+categories = ["algorithms", "mathematics", "no-std"]
+include = [
+    "/src/**",
+    "/tests/**",
+    "/benches/*.rs",
+    "/examples/**",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+    "/BENCHMARKS.md",
+]
+
+[lib]
+name = "ldpc"
+path = "src/lib.rs"
+
+[dependencies]
+fgf = { version = "=4.5.0", default-features = false, features = ["alloc"] }
+gfm = { version = "=2.2.3", default-features = false, features = ["alloc"] }
+fgraph = { version = "=0.1.0", default-features = false, features = ["residual"] }
+softmetric = { version = "=0.1.0", default-features = false }
+ratematch = { version = "=0.1.0", default-features = false }
+linear-code = { version = "=0.2.0", default-features = false, features = ["matrix"] }
+bp-engine = { version = "=0.1.0", default-features = false }
+
+[dev-dependencies]
+wchannel = { git = "https://github.com/nanithefkuc/wchannel", tag = "v0.2.0" }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+criterion = { version = "=0.8.2", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "codec"
+harness = false
+
+[features]
+default = ["std", "simd"]
+std = [
+    "fgf/std",
+    "gfm/std",
+    "fgraph/std",
+    "softmetric/std",
+    "linear-code/std",
+    "bp-engine/std",
+]
+simd = [
+    "std",
+    "fgf/simd",
+    "gfm/simd",
+    "fgraph/simd",
+    "softmetric/simd",
+    "linear-code/simd",
+    "bp-engine/simd",
+]
+simd512 = [
+    "simd",
+    "fgf/simd512",
+    "gfm/simd512",
+    "fgraph/simd512",
+    "softmetric/simd512",
+    "linear-code/simd512",
+    "bp-engine/simd512",
+]
+parallel = ["std", "bp-engine/parallel"]
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1
+
+[profile.test]
+opt-level = 1
+lto = "off"
+debug = "line-tables-only"
+
+[package.metadata.docs.rs]
+features = ["simd512", "parallel"]
+rustdoc-args = ["--cfg", "docsrs"]

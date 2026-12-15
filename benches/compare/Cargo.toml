@@ -1,0 +1,45 @@
+[package]
+name = "ldpc-compare"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.93"
+publish = false
+license = "MIT"
+description = "Permissive competitor comparison harness and public-API baseline suite for ldpc"
+
+[workspace]
+
+[dependencies]
+ldpc = { package = "ldpc-codec", path = "../..", features = ["std", "simd", "simd512", "parallel"] }
+bp-engine = "=0.1.0"
+fgf = "=4.5.0"
+fgraph = "=0.1.0"
+linear-code = "=0.2.0"
+ratematch = "=0.1.0"
+softmetric = "=0.1.0"
+wchannel = { git = "https://github.com/nanithefkuc/wchannel", tag = "v0.2.0" }
+
+# Strictly permissive (MIT / Apache-2.0) competitors only.
+syndrome = "=0.6.1"
+ldpc-toolbox = "=0.12.0"
+ndarray = "0.17"
+num-traits = "0.2"
+rayon = "1"
+
+[dev-dependencies]
+criterion = { version = "=0.8.2", default-features = false, features = ["cargo_bench_support"] }
+
+[build-dependencies]
+cc = "1"
+
+[[bench]]
+name = "compare"
+harness = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1

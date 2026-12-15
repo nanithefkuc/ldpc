@@ -1,0 +1,1068 @@
+pub mod ldpc
+pub mod ldpc::code
+pub struct ldpc::code::BinaryCode
+impl ldpc::code::BinaryCode
+pub const fn ldpc::code::BinaryCode::active_check_count(&self) -> usize
+pub fn ldpc::code::BinaryCode::active_to_logical(&self) -> core::option::Option<&[u32]>
+pub fn ldpc::code::BinaryCode::certify(&self) -> core::result::Result<ldpc::code::Certified<Self>, ldpc::error::Error>
+pub fn ldpc::code::BinaryCode::edge_count(&self) -> usize
+pub fn ldpc::code::BinaryCode::from_csr(usize, &[usize], &[u32]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::code::BinaryCode::from_graph(fgraph::topology::csr::TannerGraph) -> Self
+pub fn ldpc::code::BinaryCode::from_logical_csr(usize, &[usize], &[u32]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::code::BinaryCode::from_parity_check(&gfm::bits::matrix::BitMatrix) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::code::BinaryCode::graph(&self) -> &fgraph::topology::csr::TannerGraph
+pub fn ldpc::code::BinaryCode::is_codeword_hard(&self, &[u8]) -> core::result::Result<bool, ldpc::error::Error>
+pub const fn ldpc::code::BinaryCode::logical_check_count(&self) -> usize
+pub fn ldpc::code::BinaryCode::logical_check_of(&self, usize) -> core::option::Option<usize>
+pub fn ldpc::code::BinaryCode::syndrome_hard_into(&self, &[u8], &mut [u8]) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::code::BinaryCode::to_bit_matrix(&self) -> core::result::Result<gfm::bits::matrix::BitMatrix, ldpc::error::Error>
+pub const fn ldpc::code::BinaryCode::variable_count(&self) -> usize
+impl core::clone::Clone for ldpc::code::BinaryCode
+pub fn ldpc::code::BinaryCode::clone(&self) -> Self
+impl core::cmp::Eq for ldpc::code::BinaryCode
+impl core::cmp::PartialEq for ldpc::code::BinaryCode
+pub fn ldpc::code::BinaryCode::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ldpc::code::BinaryCode
+pub fn ldpc::code::BinaryCode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ldpc::code::BinaryCode
+impl ldpc::code::BinaryPresentation for ldpc::code::BinaryCode
+pub fn ldpc::code::BinaryCode::binary_code(&self) -> &ldpc::code::BinaryCode
+impl linear_code::code::Code for ldpc::code::BinaryCode
+pub type ldpc::code::BinaryCode::Field = fgf::field::finite_field::FiniteField<2, 1, fgf::field::binary::poly::Polynomial<3>>
+pub fn ldpc::code::BinaryCode::length(&self) -> usize
+impl linear_code::code::Membership for ldpc::code::BinaryCode
+pub type ldpc::code::BinaryCode::Error = never
+pub type ldpc::code::BinaryCode::Workspace = ()
+pub fn ldpc::code::BinaryCode::contains(&self, &[linear_code::code::Symbol<Self>], &mut ()) -> core::result::Result<bool, core::convert::Infallible>
+pub fn ldpc::code::BinaryCode::membership_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl linear_code::code::Syndrome for ldpc::code::BinaryCode
+pub type ldpc::code::BinaryCode::Error = never
+pub type ldpc::code::BinaryCode::Workspace = ()
+pub fn ldpc::code::BinaryCode::check_count(&self) -> usize
+pub fn ldpc::code::BinaryCode::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn ldpc::code::BinaryCode::syndrome_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl core::marker::Freeze for ldpc::code::BinaryCode
+impl core::marker::Send for ldpc::code::BinaryCode
+impl core::marker::Sync for ldpc::code::BinaryCode
+impl core::marker::Unpin for ldpc::code::BinaryCode
+impl core::marker::UnsafeUnpin for ldpc::code::BinaryCode
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::code::BinaryCode
+impl core::panic::unwind_safe::UnwindSafe for ldpc::code::BinaryCode
+pub struct ldpc::code::Certified<C>
+impl<C: linear_code::code::Code> ldpc::code::Certified<C>
+pub fn ldpc::code::Certified<C>::default_information_set(&self) -> &[usize]
+pub fn ldpc::code::Certified<C>::independent_active_rows(&self) -> &[u32]
+pub const fn ldpc::code::Certified<C>::inner(&self) -> &C
+pub fn ldpc::code::Certified<C>::into_inner(self) -> C
+pub const fn ldpc::code::Certified<C>::rank(&self) -> usize
+impl<C: core::clone::Clone> core::clone::Clone for ldpc::code::Certified<C>
+pub fn ldpc::code::Certified<C>::clone(&self) -> Self
+impl<C: core::cmp::Eq> core::cmp::Eq for ldpc::code::Certified<C>
+impl<C: core::cmp::PartialEq> core::cmp::PartialEq for ldpc::code::Certified<C>
+pub fn ldpc::code::Certified<C>::eq(&self, &Self) -> bool
+impl<C: core::cmp::PartialEq> core::marker::StructuralPartialEq for ldpc::code::Certified<C>
+impl<C: core::fmt::Debug> core::fmt::Debug for ldpc::code::Certified<C>
+pub fn ldpc::code::Certified<C>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<C: linear_code::code::Code> linear_code::code::Code for ldpc::code::Certified<C>
+pub type ldpc::code::Certified<C>::Field = <C as linear_code::code::Code>::Field
+pub fn ldpc::code::Certified<C>::length(&self) -> usize
+impl<C: linear_code::code::Code> linear_code::code::Dimension for ldpc::code::Certified<C>
+pub fn ldpc::code::Certified<C>::dimension(&self) -> usize
+impl<C: linear_code::code::Membership> linear_code::code::Membership for ldpc::code::Certified<C>
+pub type ldpc::code::Certified<C>::Error = <C as linear_code::code::Membership>::Error
+pub type ldpc::code::Certified<C>::Workspace = <C as linear_code::code::Membership>::Workspace
+pub fn ldpc::code::Certified<C>::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, Self::Error>
+pub fn ldpc::code::Certified<C>::membership_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<C: linear_code::code::Syndrome> linear_code::code::Syndrome for ldpc::code::Certified<C>
+pub type ldpc::code::Certified<C>::Error = <C as linear_code::code::Syndrome>::Error
+pub type ldpc::code::Certified<C>::Workspace = <C as linear_code::code::Syndrome>::Workspace
+pub fn ldpc::code::Certified<C>::check_count(&self) -> usize
+pub fn ldpc::code::Certified<C>::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+pub fn ldpc::code::Certified<C>::syndrome_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<C> core::marker::Freeze for ldpc::code::Certified<C> where C: core::marker::Freeze
+impl<C> core::marker::Send for ldpc::code::Certified<C> where C: core::marker::Send
+impl<C> core::marker::Sync for ldpc::code::Certified<C> where C: core::marker::Sync
+impl<C> core::marker::Unpin for ldpc::code::Certified<C> where C: core::marker::Unpin
+impl<C> core::marker::UnsafeUnpin for ldpc::code::Certified<C> where C: core::marker::UnsafeUnpin
+impl<C> core::panic::unwind_safe::RefUnwindSafe for ldpc::code::Certified<C> where C: core::panic::unwind_safe::RefUnwindSafe
+impl<C> core::panic::unwind_safe::UnwindSafe for ldpc::code::Certified<C> where C: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::code::WeightedCode<F: fgf::field::Field>
+impl<F: fgf::field::Field> ldpc::code::WeightedCode<F>
+pub const fn ldpc::code::WeightedCode<F>::active_check_count(&self) -> usize
+pub fn ldpc::code::WeightedCode<F>::active_to_logical(&self) -> core::option::Option<&[u32]>
+pub fn ldpc::code::WeightedCode<F>::edge_count(&self) -> usize
+pub fn ldpc::code::WeightedCode<F>::from_csr(usize, &[usize], &[u32], &[fgraph::weight::Weighted<F>]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::code::WeightedCode<F>::from_graph(fgraph::topology::csr::WeightedTannerGraph<F>) -> Self
+pub fn ldpc::code::WeightedCode<F>::from_logical_csr(usize, &[usize], &[u32], &[fgraph::weight::Weighted<F>]) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::code::WeightedCode<F>::graph(&self) -> &fgraph::topology::csr::WeightedTannerGraph<F>
+pub const fn ldpc::code::WeightedCode<F>::logical_check_count(&self) -> usize
+pub fn ldpc::code::WeightedCode<F>::logical_check_of(&self, usize) -> core::option::Option<usize>
+pub const fn ldpc::code::WeightedCode<F>::variable_count(&self) -> usize
+impl<F: fgf::field::FieldBuffer> ldpc::code::WeightedCode<F>
+pub fn ldpc::code::WeightedCode<F>::certify(&self) -> core::result::Result<ldpc::code::Certified<Self>, ldpc::error::Error>
+pub fn ldpc::code::WeightedCode<F>::from_parity_check(&gfm::dense::matrix::Matrix<F>) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::code::WeightedCode<F>::to_dense(&self) -> core::result::Result<gfm::dense::matrix::Matrix<F>, ldpc::error::Error>
+impl<F: core::clone::Clone + fgf::field::Field> core::clone::Clone for ldpc::code::WeightedCode<F>
+pub fn ldpc::code::WeightedCode<F>::clone(&self) -> Self
+impl<F: core::cmp::Eq + fgf::field::Field> core::cmp::Eq for ldpc::code::WeightedCode<F>
+impl<F: core::cmp::PartialEq + fgf::field::Field> core::cmp::PartialEq for ldpc::code::WeightedCode<F>
+pub fn ldpc::code::WeightedCode<F>::eq(&self, &Self) -> bool
+impl<F: core::cmp::PartialEq + fgf::field::Field> core::marker::StructuralPartialEq for ldpc::code::WeightedCode<F>
+impl<F: core::fmt::Debug + fgf::field::Field> core::fmt::Debug for ldpc::code::WeightedCode<F>
+pub fn ldpc::code::WeightedCode<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F: fgf::field::Field> ldpc::code::WeightedPresentation<F> for ldpc::code::WeightedCode<F>
+pub fn ldpc::code::WeightedCode<F>::weighted_code(&self) -> &ldpc::code::WeightedCode<F>
+impl<F: fgf::field::Field> linear_code::code::Code for ldpc::code::WeightedCode<F>
+pub type ldpc::code::WeightedCode<F>::Field = F
+pub fn ldpc::code::WeightedCode<F>::length(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Membership for ldpc::code::WeightedCode<F>
+pub type ldpc::code::WeightedCode<F>::Error = never
+pub type ldpc::code::WeightedCode<F>::Workspace = ()
+pub fn ldpc::code::WeightedCode<F>::contains(&self, &[linear_code::code::Symbol<Self>], &mut ()) -> core::result::Result<bool, core::convert::Infallible>
+pub fn ldpc::code::WeightedCode<F>::membership_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Syndrome for ldpc::code::WeightedCode<F>
+pub type ldpc::code::WeightedCode<F>::Error = never
+pub type ldpc::code::WeightedCode<F>::Workspace = ()
+pub fn ldpc::code::WeightedCode<F>::check_count(&self) -> usize
+pub fn ldpc::code::WeightedCode<F>::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn ldpc::code::WeightedCode<F>::syndrome_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F> core::marker::Freeze for ldpc::code::WeightedCode<F> where fgraph::topology::csr::WeightedTannerGraph<F>: core::marker::Freeze
+impl<F> core::marker::Send for ldpc::code::WeightedCode<F> where fgraph::topology::csr::WeightedTannerGraph<F>: core::marker::Send
+impl<F> core::marker::Sync for ldpc::code::WeightedCode<F> where fgraph::topology::csr::WeightedTannerGraph<F>: core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::code::WeightedCode<F> where fgraph::topology::csr::WeightedTannerGraph<F>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::code::WeightedCode<F> where fgraph::topology::csr::WeightedTannerGraph<F>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::code::WeightedCode<F> where fgraph::topology::csr::WeightedTannerGraph<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::code::WeightedCode<F> where fgraph::topology::csr::WeightedTannerGraph<F>: core::panic::unwind_safe::UnwindSafe
+pub trait ldpc::code::BinaryPresentation: ldpc::code::certified::private::Sealed + linear_code::code::Code<Field = linear_code::code::Gf1> + linear_code::code::Membership + linear_code::code::Syndrome
+pub fn ldpc::code::BinaryPresentation::binary_code(&self) -> &ldpc::code::BinaryCode
+impl ldpc::code::BinaryPresentation for ldpc::code::BinaryCode
+pub fn ldpc::code::BinaryCode::binary_code(&self) -> &ldpc::code::BinaryCode
+impl ldpc::code::BinaryPresentation for ldpc::component::GeneralizedCode
+pub fn ldpc::component::GeneralizedCode::binary_code(&self) -> &ldpc::code::BinaryCode
+impl ldpc::code::BinaryPresentation for ldpc::construction::SpatialCode<ldpc::code::BinaryCode>
+pub fn ldpc::construction::SpatialCode<ldpc::code::BinaryCode>::binary_code(&self) -> &ldpc::code::BinaryCode
+pub trait ldpc::code::WeightedPresentation<F: fgf::field::Field>: ldpc::code::certified::private::Sealed + linear_code::code::Code<Field = F> + linear_code::code::Membership + linear_code::code::Syndrome
+pub fn ldpc::code::WeightedPresentation::weighted_code(&self) -> &ldpc::code::WeightedCode<F>
+impl<F: fgf::field::Field> ldpc::code::WeightedPresentation<F> for ldpc::code::WeightedCode<F>
+pub fn ldpc::code::WeightedCode<F>::weighted_code(&self) -> &ldpc::code::WeightedCode<F>
+impl<F: fgf::field::Field> ldpc::code::WeightedPresentation<F> for ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>
+pub fn ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>::weighted_code(&self) -> &ldpc::code::WeightedCode<F>
+pub fn ldpc::code::bits_to_word_into(&[u8], &mut [fgf::field::Elem<linear_code::code::Gf1>]) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::code::word_to_bits_into(&[fgf::field::Elem<linear_code::code::Gf1>], &mut [u8])
+pub mod ldpc::component
+pub struct ldpc::component::ComponentDecoder<'g, L: softmetric::llr::repr::Llr>
+impl<'g, L: softmetric::llr::repr::Llr> ldpc::component::ComponentDecoder<'g, L>
+pub const fn ldpc::component::ComponentDecoder<'g, L>::code(&self) -> &'g ldpc::component::GeneralizedCode
+pub fn ldpc::component::ComponentDecoder<'g, L>::decode_bits_into(&self, &[L], &mut [u8], &mut ldpc::component::ComponentWorkspace<L>) -> core::result::Result<ldpc::decode::Outcome<ldpc::decode::BpReport>, ldpc::error::Error>
+pub fn ldpc::component::ComponentDecoder<'g, L>::decode_soft_into(&self, &[L], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut ldpc::component::ComponentWorkspace<L>) -> core::result::Result<ldpc::decode::Outcome<ldpc::decode::BpReport>, ldpc::error::Error>
+pub const fn ldpc::component::ComponentDecoder<'g, L>::early_termination(&self) -> bool
+pub const fn ldpc::component::ComponentDecoder<'g, L>::max_iterations(&self) -> u32
+pub fn ldpc::component::ComponentDecoder<'g, L>::new(&'g ldpc::component::GeneralizedCode, f32, bp_engine::schedule::Schedule, u32) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::component::ComponentDecoder<'g, L>::scale(&self) -> f32
+pub const fn ldpc::component::ComponentDecoder<'g, L>::schedule(&self) -> bp_engine::schedule::Schedule
+pub fn ldpc::component::ComponentDecoder<'g, L>::set_early_termination(&mut self, bool)
+pub fn ldpc::component::ComponentDecoder<'g, L>::set_max_iterations(&mut self, u32)
+pub fn ldpc::component::ComponentDecoder<'g, L>::set_schedule(&mut self, bp_engine::schedule::Schedule) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::component::ComponentDecoder<'g, L>::set_syndrome_cadence(&mut self, core::num::nonzero::NonZeroU32)
+pub const fn ldpc::component::ComponentDecoder<'g, L>::syndrome_cadence(&self) -> core::num::nonzero::NonZeroU32
+pub fn ldpc::component::ComponentDecoder<'g, L>::validate_workspace(&self, &ldpc::component::ComponentWorkspace<L>)
+pub fn ldpc::component::ComponentDecoder<'g, L>::workspace(&self) -> core::result::Result<ldpc::component::ComponentWorkspace<L>, ldpc::error::Error>
+impl<'g, L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::component::ComponentDecoder<'g, L>
+pub fn ldpc::component::ComponentDecoder<'g, L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'g, L> core::marker::Freeze for ldpc::component::ComponentDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::Freeze
+impl<'g, L> core::marker::Send for ldpc::component::ComponentDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::Send
+impl<'g, L> core::marker::Sync for ldpc::component::ComponentDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::Sync
+impl<'g, L> core::marker::Unpin for ldpc::component::ComponentDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::Unpin
+impl<'g, L> core::marker::UnsafeUnpin for ldpc::component::ComponentDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::UnsafeUnpin
+impl<'g, L> core::panic::unwind_safe::RefUnwindSafe for ldpc::component::ComponentDecoder<'g, L> where core::marker::PhantomData<L>: core::panic::unwind_safe::RefUnwindSafe
+impl<'g, L> core::panic::unwind_safe::UnwindSafe for ldpc::component::ComponentDecoder<'g, L> where core::marker::PhantomData<L>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::component::ComponentWorkspace<L: softmetric::llr::repr::Llr>
+impl<L: softmetric::llr::repr::Llr> ldpc::component::ComponentWorkspace<L>
+pub fn ldpc::component::ComponentWorkspace<L>::aposteriori(&self) -> core::option::Option<&[L]>
+pub const fn ldpc::component::ComponentWorkspace<L>::edges(&self) -> usize
+pub fn ldpc::component::ComponentWorkspace<L>::hard_decisions(&self) -> core::option::Option<&[u8]>
+pub const fn ldpc::component::ComponentWorkspace<L>::max_check_degree(&self) -> usize
+pub fn ldpc::component::ComponentWorkspace<L>::reset(&mut self)
+pub const fn ldpc::component::ComponentWorkspace<L>::variables(&self) -> usize
+impl<L: core::clone::Clone + softmetric::llr::repr::Llr> core::clone::Clone for ldpc::component::ComponentWorkspace<L>
+pub fn ldpc::component::ComponentWorkspace<L>::clone(&self) -> Self
+impl<L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::component::ComponentWorkspace<L>
+pub fn ldpc::component::ComponentWorkspace<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<L> core::marker::Freeze for ldpc::component::ComponentWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Freeze
+impl<L> core::marker::Send for ldpc::component::ComponentWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Send
+impl<L> core::marker::Sync for ldpc::component::ComponentWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Sync
+impl<L> core::marker::Unpin for ldpc::component::ComponentWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for ldpc::component::ComponentWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::component::ComponentWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::component::ComponentWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::component::GeneralizedCode
+impl ldpc::component::GeneralizedCode
+pub fn ldpc::component::GeneralizedCode::certify(&self) -> core::result::Result<ldpc::code::Certified<Self>, ldpc::error::Error>
+pub fn ldpc::component::GeneralizedCode::component(&self, usize) -> core::option::Option<&ldpc::component::LocalCode>
+pub fn ldpc::component::GeneralizedCode::component_decoder<L: softmetric::llr::repr::Llr>(&self, f32, bp_engine::schedule::Schedule, u32) -> core::result::Result<ldpc::component::ComponentDecoder<'_, L>, ldpc::error::Error>
+pub fn ldpc::component::GeneralizedCode::components(&self) -> &[ldpc::component::LocalCode]
+pub const fn ldpc::component::GeneralizedCode::expanded(&self) -> &ldpc::code::BinaryCode
+pub fn ldpc::component::GeneralizedCode::expanded_decoder<L: softmetric::llr::repr::Llr>(&self, bp_engine::binary::check::SingleParity, bp_engine::schedule::Schedule, u32) -> core::result::Result<ldpc::decode::BinaryDecoder<'_, L>, ldpc::error::Error>
+pub fn ldpc::component::GeneralizedCode::homogeneous(fgraph::topology::csr::TannerGraph, ldpc::component::LocalCode) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::component::GeneralizedCode::new(usize, &[(&[u32], ldpc::component::LocalCode)]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::component::GeneralizedCode::satisfied_super_checks(&self, &[u8]) -> u32
+pub const fn ldpc::component::GeneralizedCode::super_check_count(&self) -> usize
+pub const fn ldpc::component::GeneralizedCode::super_graph(&self) -> &fgraph::topology::csr::TannerGraph
+pub const fn ldpc::component::GeneralizedCode::variable_count(&self) -> usize
+impl core::clone::Clone for ldpc::component::GeneralizedCode
+pub fn ldpc::component::GeneralizedCode::clone(&self) -> Self
+impl core::cmp::Eq for ldpc::component::GeneralizedCode
+impl core::cmp::PartialEq for ldpc::component::GeneralizedCode
+pub fn ldpc::component::GeneralizedCode::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ldpc::component::GeneralizedCode
+pub fn ldpc::component::GeneralizedCode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ldpc::component::GeneralizedCode
+impl ldpc::code::BinaryPresentation for ldpc::component::GeneralizedCode
+pub fn ldpc::component::GeneralizedCode::binary_code(&self) -> &ldpc::code::BinaryCode
+impl linear_code::code::Code for ldpc::component::GeneralizedCode
+pub type ldpc::component::GeneralizedCode::Field = fgf::field::finite_field::FiniteField<2, 1, fgf::field::binary::poly::Polynomial<3>>
+pub fn ldpc::component::GeneralizedCode::length(&self) -> usize
+impl linear_code::code::Membership for ldpc::component::GeneralizedCode
+pub type ldpc::component::GeneralizedCode::Error = never
+pub type ldpc::component::GeneralizedCode::Workspace = ()
+pub fn ldpc::component::GeneralizedCode::contains(&self, &[linear_code::code::Symbol<Self>], &mut ()) -> core::result::Result<bool, core::convert::Infallible>
+pub fn ldpc::component::GeneralizedCode::membership_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl linear_code::code::Syndrome for ldpc::component::GeneralizedCode
+pub type ldpc::component::GeneralizedCode::Error = never
+pub type ldpc::component::GeneralizedCode::Workspace = ()
+pub fn ldpc::component::GeneralizedCode::check_count(&self) -> usize
+pub fn ldpc::component::GeneralizedCode::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn ldpc::component::GeneralizedCode::syndrome_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl core::marker::Freeze for ldpc::component::GeneralizedCode
+impl core::marker::Send for ldpc::component::GeneralizedCode
+impl core::marker::Sync for ldpc::component::GeneralizedCode
+impl core::marker::Unpin for ldpc::component::GeneralizedCode
+impl core::marker::UnsafeUnpin for ldpc::component::GeneralizedCode
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::component::GeneralizedCode
+impl core::panic::unwind_safe::UnwindSafe for ldpc::component::GeneralizedCode
+pub struct ldpc::component::LocalCode
+impl ldpc::component::LocalCode
+pub const fn ldpc::component::LocalCode::canonical_rref(&self) -> &gfm::bits::matrix::BitMatrix
+pub fn ldpc::component::LocalCode::contains_bits(&self, &[u8]) -> bool
+pub fn ldpc::component::LocalCode::extended_hamming(usize) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::component::LocalCode::from_parity_check(gfm::bits::matrix::BitMatrix) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::component::LocalCode::hamming(usize) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::component::LocalCode::rank(&self) -> usize
+pub const fn ldpc::component::LocalCode::raw_matrix(&self) -> &gfm::bits::matrix::BitMatrix
+pub fn ldpc::component::LocalCode::single_parity(usize) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::component::LocalCode::width(&self) -> usize
+impl core::clone::Clone for ldpc::component::LocalCode
+pub fn ldpc::component::LocalCode::clone(&self) -> Self
+impl core::cmp::Eq for ldpc::component::LocalCode
+impl core::cmp::PartialEq for ldpc::component::LocalCode
+pub fn ldpc::component::LocalCode::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ldpc::component::LocalCode
+pub fn ldpc::component::LocalCode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ldpc::component::LocalCode
+impl core::marker::Send for ldpc::component::LocalCode
+impl core::marker::Sync for ldpc::component::LocalCode
+impl core::marker::Unpin for ldpc::component::LocalCode
+impl core::marker::UnsafeUnpin for ldpc::component::LocalCode
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::component::LocalCode
+impl core::panic::unwind_safe::UnwindSafe for ldpc::component::LocalCode
+pub const ldpc::component::MAX_COMPONENT_RANK: usize
+pub mod ldpc::construction
+pub enum ldpc::construction::CouplingBoundary
+pub ldpc::construction::CouplingBoundary::TailBiting
+pub ldpc::construction::CouplingBoundary::Terminated
+impl core::clone::Clone for ldpc::construction::CouplingBoundary
+pub fn ldpc::construction::CouplingBoundary::clone(&self) -> Self
+impl core::cmp::Eq for ldpc::construction::CouplingBoundary
+impl core::cmp::PartialEq for ldpc::construction::CouplingBoundary
+pub fn ldpc::construction::CouplingBoundary::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ldpc::construction::CouplingBoundary
+pub fn ldpc::construction::CouplingBoundary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ldpc::construction::CouplingBoundary
+pub fn ldpc::construction::CouplingBoundary::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for ldpc::construction::CouplingBoundary
+impl core::marker::StructuralPartialEq for ldpc::construction::CouplingBoundary
+impl core::marker::Freeze for ldpc::construction::CouplingBoundary
+impl core::marker::Send for ldpc::construction::CouplingBoundary
+impl core::marker::Sync for ldpc::construction::CouplingBoundary
+impl core::marker::Unpin for ldpc::construction::CouplingBoundary
+impl core::marker::UnsafeUnpin for ldpc::construction::CouplingBoundary
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::construction::CouplingBoundary
+impl core::panic::unwind_safe::UnwindSafe for ldpc::construction::CouplingBoundary
+pub struct ldpc::construction::Protograph<W>
+impl ldpc::construction::Protograph<()>
+pub fn ldpc::construction::Protograph<()>::from_entries(usize, usize, &[(usize, usize, u32)]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::construction::Protograph<()>::from_shift_matrix(usize, usize, &[i32]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::construction::Protograph<()>::lift_binary(&self, usize) -> core::result::Result<ldpc::code::BinaryCode, ldpc::error::Error>
+impl<F: fgf::field::Field> ldpc::construction::Protograph<fgraph::weight::Weighted<F>>
+pub fn ldpc::construction::Protograph<fgraph::weight::Weighted<F>>::from_weighted_entries(usize, usize, &[(usize, usize, u32, fgraph::weight::Weighted<F>)]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::construction::Protograph<fgraph::weight::Weighted<F>>::lift_weighted(&self, usize) -> core::result::Result<ldpc::code::WeightedCode<F>, ldpc::error::Error>
+impl<W> ldpc::construction::Protograph<W>
+pub const fn ldpc::construction::Protograph<W>::base_cols(&self) -> usize
+pub const fn ldpc::construction::Protograph<W>::base_rows(&self) -> usize
+pub fn ldpc::construction::Protograph<W>::edge_count(&self) -> usize
+impl<W: core::clone::Clone> core::clone::Clone for ldpc::construction::Protograph<W>
+pub fn ldpc::construction::Protograph<W>::clone(&self) -> Self
+impl<W: core::cmp::Eq> core::cmp::Eq for ldpc::construction::Protograph<W>
+impl<W: core::cmp::PartialEq> core::cmp::PartialEq for ldpc::construction::Protograph<W>
+pub fn ldpc::construction::Protograph<W>::eq(&self, &Self) -> bool
+impl<W: core::cmp::PartialEq> core::marker::StructuralPartialEq for ldpc::construction::Protograph<W>
+impl<W: core::fmt::Debug> core::fmt::Debug for ldpc::construction::Protograph<W>
+pub fn ldpc::construction::Protograph<W>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<W> core::marker::Freeze for ldpc::construction::Protograph<W> where alloc::boxed::Box<[ProtographEdge<W>]>: core::marker::Freeze
+impl<W> core::marker::Send for ldpc::construction::Protograph<W> where alloc::boxed::Box<[ProtographEdge<W>]>: core::marker::Send
+impl<W> core::marker::Sync for ldpc::construction::Protograph<W> where alloc::boxed::Box<[ProtographEdge<W>]>: core::marker::Sync
+impl<W> core::marker::Unpin for ldpc::construction::Protograph<W> where alloc::boxed::Box<[ProtographEdge<W>]>: core::marker::Unpin
+impl<W> core::marker::UnsafeUnpin for ldpc::construction::Protograph<W> where alloc::boxed::Box<[ProtographEdge<W>]>: core::marker::UnsafeUnpin
+impl<W> core::panic::unwind_safe::RefUnwindSafe for ldpc::construction::Protograph<W> where alloc::boxed::Box<[ProtographEdge<W>]>: core::panic::unwind_safe::RefUnwindSafe
+impl<W> core::panic::unwind_safe::UnwindSafe for ldpc::construction::Protograph<W> where alloc::boxed::Box<[ProtographEdge<W>]>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::construction::SpatialCode<C>
+impl ldpc::construction::SpatialCode<ldpc::code::BinaryCode>
+pub fn ldpc::construction::SpatialCode<ldpc::code::BinaryCode>::certify(&self) -> core::result::Result<ldpc::code::Certified<Self>, ldpc::error::Error>
+pub fn ldpc::construction::SpatialCode<ldpc::code::BinaryCode>::couple_binary(&[ldpc::construction::Protograph<()>], usize, usize, ldpc::construction::CouplingBoundary) -> core::result::Result<Self, ldpc::error::Error>
+impl<C> ldpc::construction::SpatialCode<C>
+pub const fn ldpc::construction::SpatialCode<C>::base_cols(&self) -> usize
+pub const fn ldpc::construction::SpatialCode<C>::base_rows(&self) -> usize
+pub const fn ldpc::construction::SpatialCode<C>::boundary(&self) -> ldpc::construction::CouplingBoundary
+pub const fn ldpc::construction::SpatialCode<C>::coupling_length(&self) -> usize
+pub const fn ldpc::construction::SpatialCode<C>::inner(&self) -> &C
+pub fn ldpc::construction::SpatialCode<C>::into_inner(self) -> C
+pub const fn ldpc::construction::SpatialCode<C>::lift(&self) -> usize
+pub const fn ldpc::construction::SpatialCode<C>::memory(&self) -> usize
+pub fn ldpc::construction::SpatialCode<C>::section_active_check_range(&self, usize) -> core::option::Option<core::ops::range::Range<usize>>
+pub const fn ldpc::construction::SpatialCode<C>::section_checks(&self) -> usize
+pub fn ldpc::construction::SpatialCode<C>::section_logical_check_range(&self, usize) -> core::option::Option<core::ops::range::Range<usize>>
+pub fn ldpc::construction::SpatialCode<C>::section_variable_range(&self, usize) -> core::option::Option<core::ops::range::Range<usize>>
+pub const fn ldpc::construction::SpatialCode<C>::section_variables(&self) -> usize
+impl<F: fgf::field::Field> ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>
+pub fn ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>::couple_weighted(&[ldpc::construction::Protograph<fgraph::weight::Weighted<F>>], usize, usize, ldpc::construction::CouplingBoundary) -> core::result::Result<Self, ldpc::error::Error>
+impl<F: fgf::field::FieldBuffer> ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>
+pub fn ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>::certify(&self) -> core::result::Result<ldpc::code::Certified<Self>, ldpc::error::Error>
+impl ldpc::code::BinaryPresentation for ldpc::construction::SpatialCode<ldpc::code::BinaryCode>
+pub fn ldpc::construction::SpatialCode<ldpc::code::BinaryCode>::binary_code(&self) -> &ldpc::code::BinaryCode
+impl<C: core::clone::Clone> core::clone::Clone for ldpc::construction::SpatialCode<C>
+pub fn ldpc::construction::SpatialCode<C>::clone(&self) -> Self
+impl<C: core::cmp::Eq> core::cmp::Eq for ldpc::construction::SpatialCode<C>
+impl<C: core::cmp::PartialEq> core::cmp::PartialEq for ldpc::construction::SpatialCode<C>
+pub fn ldpc::construction::SpatialCode<C>::eq(&self, &Self) -> bool
+impl<C: core::cmp::PartialEq> core::marker::StructuralPartialEq for ldpc::construction::SpatialCode<C>
+impl<C: core::fmt::Debug> core::fmt::Debug for ldpc::construction::SpatialCode<C>
+pub fn ldpc::construction::SpatialCode<C>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<C: linear_code::code::Code> linear_code::code::Code for ldpc::construction::SpatialCode<C>
+pub type ldpc::construction::SpatialCode<C>::Field = <C as linear_code::code::Code>::Field
+pub fn ldpc::construction::SpatialCode<C>::length(&self) -> usize
+impl<C: linear_code::code::Membership> linear_code::code::Membership for ldpc::construction::SpatialCode<C>
+pub type ldpc::construction::SpatialCode<C>::Error = <C as linear_code::code::Membership>::Error
+pub type ldpc::construction::SpatialCode<C>::Workspace = <C as linear_code::code::Membership>::Workspace
+pub fn ldpc::construction::SpatialCode<C>::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, Self::Error>
+pub fn ldpc::construction::SpatialCode<C>::membership_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<C: linear_code::code::Syndrome> linear_code::code::Syndrome for ldpc::construction::SpatialCode<C>
+pub type ldpc::construction::SpatialCode<C>::Error = <C as linear_code::code::Syndrome>::Error
+pub type ldpc::construction::SpatialCode<C>::Workspace = <C as linear_code::code::Syndrome>::Workspace
+pub fn ldpc::construction::SpatialCode<C>::check_count(&self) -> usize
+pub fn ldpc::construction::SpatialCode<C>::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+pub fn ldpc::construction::SpatialCode<C>::syndrome_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<F: fgf::field::Field> ldpc::code::WeightedPresentation<F> for ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>
+pub fn ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>::weighted_code(&self) -> &ldpc::code::WeightedCode<F>
+impl<C> core::marker::Freeze for ldpc::construction::SpatialCode<C> where C: core::marker::Freeze
+impl<C> core::marker::Send for ldpc::construction::SpatialCode<C> where C: core::marker::Send
+impl<C> core::marker::Sync for ldpc::construction::SpatialCode<C> where C: core::marker::Sync
+impl<C> core::marker::Unpin for ldpc::construction::SpatialCode<C> where C: core::marker::Unpin
+impl<C> core::marker::UnsafeUnpin for ldpc::construction::SpatialCode<C> where C: core::marker::UnsafeUnpin
+impl<C> core::panic::unwind_safe::RefUnwindSafe for ldpc::construction::SpatialCode<C> where C: core::panic::unwind_safe::RefUnwindSafe
+impl<C> core::panic::unwind_safe::UnwindSafe for ldpc::construction::SpatialCode<C> where C: core::panic::unwind_safe::UnwindSafe
+pub fn ldpc::construction::peg_binary(usize, &[usize], u64) -> core::result::Result<ldpc::code::BinaryCode, ldpc::error::Error>
+pub fn ldpc::construction::peg_weighted<F: fgf::field::Field>(usize, &[usize], u64) -> core::result::Result<ldpc::code::WeightedCode<F>, ldpc::error::Error>
+pub fn ldpc::construction::wifi_802_11n_rate_half() -> ldpc::code::Certified<ldpc::code::BinaryCode>
+pub fn ldpc::construction::wifi_802_11n_rate_half_protograph() -> ldpc::construction::Protograph<()>
+pub mod ldpc::decode
+#[non_exhaustive] pub enum ldpc::decode::Outcome<R>
+pub ldpc::decode::Outcome::Tentative(R)
+pub ldpc::decode::Outcome::Verified(R)
+impl<R> ldpc::decode::Outcome<R>
+pub fn ldpc::decode::Outcome<R>::into_report(self) -> R
+pub const fn ldpc::decode::Outcome<R>::is_verified(&self) -> bool
+pub const fn ldpc::decode::Outcome<R>::report(&self) -> &R
+impl<R: core::clone::Clone> core::clone::Clone for ldpc::decode::Outcome<R>
+pub fn ldpc::decode::Outcome<R>::clone(&self) -> Self
+impl<R: core::cmp::Eq> core::cmp::Eq for ldpc::decode::Outcome<R>
+impl<R: core::cmp::PartialEq> core::cmp::PartialEq for ldpc::decode::Outcome<R>
+pub fn ldpc::decode::Outcome<R>::eq(&self, &Self) -> bool
+impl<R: core::cmp::PartialEq> core::marker::StructuralPartialEq for ldpc::decode::Outcome<R>
+impl<R: core::fmt::Debug> core::fmt::Debug for ldpc::decode::Outcome<R>
+pub fn ldpc::decode::Outcome<R>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<R: core::marker::Copy> core::marker::Copy for ldpc::decode::Outcome<R>
+impl<R> core::marker::Freeze for ldpc::decode::Outcome<R> where R: core::marker::Freeze + core::marker::Freeze
+impl<R> core::marker::Send for ldpc::decode::Outcome<R> where R: core::marker::Send + core::marker::Send
+impl<R> core::marker::Sync for ldpc::decode::Outcome<R> where R: core::marker::Sync + core::marker::Sync
+impl<R> core::marker::Unpin for ldpc::decode::Outcome<R> where R: core::marker::Unpin + core::marker::Unpin
+impl<R> core::marker::UnsafeUnpin for ldpc::decode::Outcome<R> where R: core::marker::UnsafeUnpin + core::marker::UnsafeUnpin
+impl<R> core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::Outcome<R> where R: core::panic::unwind_safe::RefUnwindSafe + core::panic::unwind_safe::RefUnwindSafe
+impl<R> core::panic::unwind_safe::UnwindSafe for ldpc::decode::Outcome<R> where R: core::panic::unwind_safe::UnwindSafe + core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::decode::BatchWorkspace<L: softmetric::llr::repr::Llr>
+impl<L: softmetric::llr::repr::Llr> ldpc::decode::BatchWorkspace<L>
+pub const fn ldpc::decode::BatchWorkspace<L>::edges(&self) -> usize
+pub const fn ldpc::decode::BatchWorkspace<L>::frames(&self) -> usize
+pub const fn ldpc::decode::BatchWorkspace<L>::max_check_degree(&self) -> usize
+pub fn ldpc::decode::BatchWorkspace<L>::new(&ldpc::decode::BinaryDecoder<'_, L>, usize) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::decode::BatchWorkspace<L>::reset(&mut self)
+pub const fn ldpc::decode::BatchWorkspace<L>::variables(&self) -> usize
+impl<L: core::clone::Clone + softmetric::llr::repr::Llr> core::clone::Clone for ldpc::decode::BatchWorkspace<L>
+pub fn ldpc::decode::BatchWorkspace<L>::clone(&self) -> Self
+impl<L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::decode::BatchWorkspace<L>
+pub fn ldpc::decode::BatchWorkspace<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<L> core::marker::Freeze for ldpc::decode::BatchWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Freeze
+impl<L> core::marker::Send for ldpc::decode::BatchWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Send
+impl<L> core::marker::Sync for ldpc::decode::BatchWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Sync
+impl<L> core::marker::Unpin for ldpc::decode::BatchWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for ldpc::decode::BatchWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::BatchWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::decode::BatchWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::decode::BinaryDecoder<'g, L: softmetric::llr::repr::Llr>
+impl<'g, L: softmetric::llr::repr::Llr> ldpc::decode::BinaryDecoder<'g, L>
+pub const fn ldpc::decode::BinaryDecoder<'g, L>::check(&self) -> bp_engine::binary::check::SingleParity
+pub const fn ldpc::decode::BinaryDecoder<'g, L>::code(&self) -> &'g ldpc::code::BinaryCode
+pub fn ldpc::decode::BinaryDecoder<'g, L>::decode_bits_into(&self, &[L], &mut [u8], &mut ldpc::decode::BinaryWorkspace<L>) -> core::result::Result<ldpc::decode::Outcome<ldpc::decode::BpReport>, ldpc::error::Error>
+pub fn ldpc::decode::BinaryDecoder<'g, L>::decode_soft_into(&self, &[L], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut ldpc::decode::BinaryWorkspace<L>) -> core::result::Result<ldpc::decode::Outcome<ldpc::decode::BpReport>, ldpc::error::Error>
+pub const fn ldpc::decode::BinaryDecoder<'g, L>::early_termination(&self) -> bool
+pub const fn ldpc::decode::BinaryDecoder<'g, L>::max_iterations(&self) -> u32
+pub fn ldpc::decode::BinaryDecoder<'g, L>::new(&'g ldpc::code::BinaryCode, bp_engine::binary::check::SingleParity, bp_engine::schedule::Schedule, u32) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::decode::BinaryDecoder<'g, L>::schedule(&self) -> bp_engine::schedule::Schedule
+pub fn ldpc::decode::BinaryDecoder<'g, L>::set_early_termination(&mut self, bool)
+pub fn ldpc::decode::BinaryDecoder<'g, L>::set_max_iterations(&mut self, u32)
+pub fn ldpc::decode::BinaryDecoder<'g, L>::set_schedule(&mut self, bp_engine::schedule::Schedule) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::decode::BinaryDecoder<'g, L>::set_syndrome_cadence(&mut self, core::num::nonzero::NonZeroU32)
+pub const fn ldpc::decode::BinaryDecoder<'g, L>::syndrome_cadence(&self) -> core::num::nonzero::NonZeroU32
+pub fn ldpc::decode::BinaryDecoder<'g, L>::validate_workspace(&self, &ldpc::decode::BinaryWorkspace<L>)
+pub fn ldpc::decode::BinaryDecoder<'g, L>::workspace(&self) -> core::result::Result<ldpc::decode::BinaryWorkspace<L>, ldpc::error::Error>
+impl<'g, L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::decode::BinaryDecoder<'g, L>
+pub fn ldpc::decode::BinaryDecoder<'g, L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'g, L> core::marker::Freeze for ldpc::decode::BinaryDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::Freeze
+impl<'g, L> core::marker::Send for ldpc::decode::BinaryDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::Send
+impl<'g, L> core::marker::Sync for ldpc::decode::BinaryDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::Sync
+impl<'g, L> core::marker::Unpin for ldpc::decode::BinaryDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::Unpin
+impl<'g, L> core::marker::UnsafeUnpin for ldpc::decode::BinaryDecoder<'g, L> where core::marker::PhantomData<L>: core::marker::UnsafeUnpin
+impl<'g, L> core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::BinaryDecoder<'g, L> where core::marker::PhantomData<L>: core::panic::unwind_safe::RefUnwindSafe
+impl<'g, L> core::panic::unwind_safe::UnwindSafe for ldpc::decode::BinaryDecoder<'g, L> where core::marker::PhantomData<L>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::decode::BinaryWorkspace<L: softmetric::llr::repr::Llr>
+impl<L: softmetric::llr::repr::Llr> ldpc::decode::BinaryWorkspace<L>
+pub fn ldpc::decode::BinaryWorkspace<L>::aposteriori(&self) -> core::option::Option<&[L]>
+pub const fn ldpc::decode::BinaryWorkspace<L>::edges(&self) -> usize
+pub fn ldpc::decode::BinaryWorkspace<L>::hard_decisions(&self) -> core::option::Option<&[u8]>
+pub const fn ldpc::decode::BinaryWorkspace<L>::max_check_degree(&self) -> usize
+pub fn ldpc::decode::BinaryWorkspace<L>::reset(&mut self)
+pub const fn ldpc::decode::BinaryWorkspace<L>::variables(&self) -> usize
+impl<L: core::clone::Clone + softmetric::llr::repr::Llr> core::clone::Clone for ldpc::decode::BinaryWorkspace<L>
+pub fn ldpc::decode::BinaryWorkspace<L>::clone(&self) -> Self
+impl<L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::decode::BinaryWorkspace<L>
+pub fn ldpc::decode::BinaryWorkspace<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<L> core::marker::Freeze for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Freeze
+impl<L> core::marker::Send for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Send
+impl<L> core::marker::Sync for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Sync
+impl<L> core::marker::Unpin for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::decode::BpReport
+pub ldpc::decode::BpReport::active_checks: u32
+pub ldpc::decode::BpReport::converged: bool
+pub ldpc::decode::BpReport::iterations: u32
+pub ldpc::decode::BpReport::satisfied_checks: u32
+impl core::clone::Clone for ldpc::decode::BpReport
+pub fn ldpc::decode::BpReport::clone(&self) -> Self
+impl core::cmp::Eq for ldpc::decode::BpReport
+impl core::cmp::PartialEq for ldpc::decode::BpReport
+pub fn ldpc::decode::BpReport::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ldpc::decode::BpReport
+pub fn ldpc::decode::BpReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ldpc::decode::BpReport
+impl core::marker::StructuralPartialEq for ldpc::decode::BpReport
+impl core::marker::Freeze for ldpc::decode::BpReport
+impl core::marker::Send for ldpc::decode::BpReport
+impl core::marker::Sync for ldpc::decode::BpReport
+impl core::marker::Unpin for ldpc::decode::BpReport
+impl core::marker::UnsafeUnpin for ldpc::decode::BpReport
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::BpReport
+impl core::panic::unwind_safe::UnwindSafe for ldpc::decode::BpReport
+pub struct ldpc::decode::QaryDecoder<'g, F: fgf::field::binary::BinaryField>
+impl<'g, F: fgf::field::binary::BinaryField> ldpc::decode::QaryDecoder<'g, F>
+pub const fn ldpc::decode::QaryDecoder<'g, F>::algorithm(&self) -> bp_engine::nonbinary::workspace::Algorithm
+pub const fn ldpc::decode::QaryDecoder<'g, F>::code(&self) -> &'g ldpc::code::WeightedCode<F>
+pub fn ldpc::decode::QaryDecoder<'g, F>::decode_soft_into(&self, softmetric::qary::view::QaryView<'_, F>, &mut [fgf::field::Elem<F>], &mut ldpc::decode::QaryWorkspace<F>) -> core::result::Result<ldpc::decode::Outcome<ldpc::decode::BpReport>, ldpc::error::Error>
+pub const fn ldpc::decode::QaryDecoder<'g, F>::early_termination(&self) -> bool
+pub const fn ldpc::decode::QaryDecoder<'g, F>::max_iterations(&self) -> u32
+pub fn ldpc::decode::QaryDecoder<'g, F>::new(&'g ldpc::code::WeightedCode<F>, bp_engine::nonbinary::workspace::Algorithm, bp_engine::schedule::Schedule, u32) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::decode::QaryDecoder<'g, F>::schedule(&self) -> bp_engine::schedule::Schedule
+pub fn ldpc::decode::QaryDecoder<'g, F>::set_early_termination(&mut self, bool)
+pub fn ldpc::decode::QaryDecoder<'g, F>::set_max_iterations(&mut self, u32)
+pub fn ldpc::decode::QaryDecoder<'g, F>::set_schedule(&mut self, bp_engine::schedule::Schedule) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::decode::QaryDecoder<'g, F>::validate_workspace(&self, &ldpc::decode::QaryWorkspace<F>)
+pub fn ldpc::decode::QaryDecoder<'g, F>::workspace(&self) -> core::result::Result<ldpc::decode::QaryWorkspace<F>, ldpc::error::Error>
+impl<'g, F: core::fmt::Debug + fgf::field::binary::BinaryField> core::fmt::Debug for ldpc::decode::QaryDecoder<'g, F>
+pub fn ldpc::decode::QaryDecoder<'g, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'g, F> core::marker::Freeze for ldpc::decode::QaryDecoder<'g, F> where &'g ldpc::code::WeightedCode<F>: core::marker::Freeze, bp_engine::nonbinary::decoder::Decoder<'g, F>: core::marker::Freeze
+impl<'g, F> core::marker::Send for ldpc::decode::QaryDecoder<'g, F> where &'g ldpc::code::WeightedCode<F>: core::marker::Send, bp_engine::nonbinary::decoder::Decoder<'g, F>: core::marker::Send
+impl<'g, F> core::marker::Sync for ldpc::decode::QaryDecoder<'g, F> where &'g ldpc::code::WeightedCode<F>: core::marker::Sync, bp_engine::nonbinary::decoder::Decoder<'g, F>: core::marker::Sync
+impl<'g, F> core::marker::Unpin for ldpc::decode::QaryDecoder<'g, F> where &'g ldpc::code::WeightedCode<F>: core::marker::Unpin, bp_engine::nonbinary::decoder::Decoder<'g, F>: core::marker::Unpin
+impl<'g, F> core::marker::UnsafeUnpin for ldpc::decode::QaryDecoder<'g, F> where &'g ldpc::code::WeightedCode<F>: core::marker::UnsafeUnpin, bp_engine::nonbinary::decoder::Decoder<'g, F>: core::marker::UnsafeUnpin
+impl<'g, F> core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::QaryDecoder<'g, F> where &'g ldpc::code::WeightedCode<F>: core::panic::unwind_safe::RefUnwindSafe, bp_engine::nonbinary::decoder::Decoder<'g, F>: core::panic::unwind_safe::RefUnwindSafe
+impl<'g, F> core::panic::unwind_safe::UnwindSafe for ldpc::decode::QaryDecoder<'g, F> where &'g ldpc::code::WeightedCode<F>: core::panic::unwind_safe::UnwindSafe, bp_engine::nonbinary::decoder::Decoder<'g, F>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::decode::QaryWorkspace<F: fgf::field::binary::BinaryField>
+impl<F: fgf::field::binary::BinaryField> ldpc::decode::QaryWorkspace<F>
+pub const fn ldpc::decode::QaryWorkspace<F>::algorithm(&self) -> bp_engine::nonbinary::workspace::Algorithm
+pub fn ldpc::decode::QaryWorkspace<F>::aposteriori(&self) -> core::option::Option<softmetric::qary::view::QaryView<'_, F>>
+pub const fn ldpc::decode::QaryWorkspace<F>::edges(&self) -> usize
+pub fn ldpc::decode::QaryWorkspace<F>::hard_decisions(&self) -> core::option::Option<&[fgf::field::Elem<F>]>
+pub const fn ldpc::decode::QaryWorkspace<F>::max_check_degree(&self) -> usize
+pub const fn ldpc::decode::QaryWorkspace<F>::order(&self) -> usize
+pub fn ldpc::decode::QaryWorkspace<F>::reset(&mut self)
+pub const fn ldpc::decode::QaryWorkspace<F>::variables(&self) -> usize
+impl<F: core::clone::Clone + fgf::field::binary::BinaryField> core::clone::Clone for ldpc::decode::QaryWorkspace<F>
+pub fn ldpc::decode::QaryWorkspace<F>::clone(&self) -> Self
+impl<F: core::fmt::Debug + fgf::field::binary::BinaryField> core::fmt::Debug for ldpc::decode::QaryWorkspace<F>
+pub fn ldpc::decode::QaryWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for ldpc::decode::QaryWorkspace<F> where bp_engine::nonbinary::workspace::Workspace<F>: core::marker::Freeze
+impl<F> core::marker::Send for ldpc::decode::QaryWorkspace<F> where bp_engine::nonbinary::workspace::Workspace<F>: core::marker::Send
+impl<F> core::marker::Sync for ldpc::decode::QaryWorkspace<F> where bp_engine::nonbinary::workspace::Workspace<F>: core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::decode::QaryWorkspace<F> where bp_engine::nonbinary::workspace::Workspace<F>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::decode::QaryWorkspace<F> where bp_engine::nonbinary::workspace::Workspace<F>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::QaryWorkspace<F> where bp_engine::nonbinary::workspace::Workspace<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::decode::QaryWorkspace<F> where bp_engine::nonbinary::workspace::Workspace<F>: core::panic::unwind_safe::UnwindSafe
+pub fn ldpc::decode::decode_batch_into<L: softmetric::llr::repr::Llr>(&ldpc::decode::BinaryDecoder<'_, L>, &[L], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut [ldpc::decode::BpReport], &mut ldpc::decode::BatchWorkspace<L>) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::decode::decode_batch_par_into<L: softmetric::llr::repr::Llr>(&ldpc::decode::BinaryDecoder<'_, L>, &[L], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut [ldpc::decode::BpReport], &mut ldpc::decode::BatchWorkspace<L>) -> core::result::Result<(), ldpc::error::Error>
+pub mod ldpc::encode
+pub struct ldpc::encode::BinaryEncodeWorkspace
+impl core::fmt::Debug for ldpc::encode::BinaryEncodeWorkspace
+pub fn ldpc::encode::BinaryEncodeWorkspace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ldpc::encode::BinaryEncodeWorkspace
+impl core::marker::Send for ldpc::encode::BinaryEncodeWorkspace
+impl core::marker::Sync for ldpc::encode::BinaryEncodeWorkspace
+impl core::marker::Unpin for ldpc::encode::BinaryEncodeWorkspace
+impl core::marker::UnsafeUnpin for ldpc::encode::BinaryEncodeWorkspace
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::encode::BinaryEncodeWorkspace
+impl core::panic::unwind_safe::UnwindSafe for ldpc::encode::BinaryEncodeWorkspace
+pub struct ldpc::encode::BinaryEncoder<'c, C: ldpc::code::BinaryPresentation>
+impl<'c, C: ldpc::code::BinaryPresentation> ldpc::encode::BinaryEncoder<'c, C>
+pub const fn ldpc::encode::BinaryEncoder<'c, C>::code(&self) -> &'c ldpc::code::Certified<C>
+pub fn ldpc::encode::BinaryEncoder<'c, C>::encode_bits_into(&self, &[u8], &mut [u8], &mut ldpc::encode::BinaryEncodeWorkspace) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::encode::BinaryEncoder<'c, C>::encode_into(&self, &[fgf::field::Elem<linear_code::code::Gf1>], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut ldpc::encode::BinaryEncodeWorkspace) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::encode::BinaryEncoder<'c, C>::encode_packed_into(&self, &[u8], &mut [u8], &mut ldpc::encode::BinaryEncodeWorkspace) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::encode::BinaryEncoder<'c, C>::extract_into(&self, &[fgf::field::Elem<linear_code::code::Gf1>], &mut [fgf::field::Elem<linear_code::code::Gf1>])
+pub fn ldpc::encode::BinaryEncoder<'c, C>::information_set(&self) -> &[usize]
+pub fn ldpc::encode::BinaryEncoder<'c, C>::new(&'c ldpc::code::Certified<C>) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::encode::BinaryEncoder<'c, C>::systematic(&'c ldpc::code::Certified<C>, &[usize]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::encode::BinaryEncoder<'c, C>::workspace(&self) -> core::result::Result<ldpc::encode::BinaryEncodeWorkspace, ldpc::error::Error>
+impl<C: ldpc::code::BinaryPresentation> core::clone::Clone for ldpc::encode::BinaryEncoder<'_, C>
+pub fn ldpc::encode::BinaryEncoder<'_, C>::clone(&self) -> Self
+impl<C: ldpc::code::BinaryPresentation> core::fmt::Debug for ldpc::encode::BinaryEncoder<'_, C>
+pub fn ldpc::encode::BinaryEncoder<'_, C>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<C: ldpc::code::BinaryPresentation> linear_code::code::Encoder for ldpc::encode::BinaryEncoder<'_, C>
+pub type ldpc::encode::BinaryEncoder<'_, C>::Code = ldpc::code::Certified<C>
+pub type ldpc::encode::BinaryEncoder<'_, C>::Error = ldpc::error::Error
+pub type ldpc::encode::BinaryEncoder<'_, C>::Workspace = ldpc::encode::BinaryEncodeWorkspace
+pub fn ldpc::encode::BinaryEncoder<'_, C>::code(&self) -> &Self::Code
+pub fn ldpc::encode::BinaryEncoder<'_, C>::encode_into(&self, &[linear_code::code::Symbol<Self::Code>], &mut [linear_code::code::Symbol<Self::Code>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+pub fn ldpc::encode::BinaryEncoder<'_, C>::encoder_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<'c, C> core::marker::Freeze for ldpc::encode::BinaryEncoder<'c, C> where &'c ldpc::code::Certified<C>: core::marker::Freeze
+impl<'c, C> core::marker::Send for ldpc::encode::BinaryEncoder<'c, C> where &'c ldpc::code::Certified<C>: core::marker::Send
+impl<'c, C> core::marker::Sync for ldpc::encode::BinaryEncoder<'c, C> where &'c ldpc::code::Certified<C>: core::marker::Sync
+impl<'c, C> core::marker::Unpin for ldpc::encode::BinaryEncoder<'c, C> where &'c ldpc::code::Certified<C>: core::marker::Unpin
+impl<'c, C> core::marker::UnsafeUnpin for ldpc::encode::BinaryEncoder<'c, C> where &'c ldpc::code::Certified<C>: core::marker::UnsafeUnpin
+impl<'c, C> core::panic::unwind_safe::RefUnwindSafe for ldpc::encode::BinaryEncoder<'c, C> where &'c ldpc::code::Certified<C>: core::panic::unwind_safe::RefUnwindSafe
+impl<'c, C> core::panic::unwind_safe::UnwindSafe for ldpc::encode::BinaryEncoder<'c, C> where &'c ldpc::code::Certified<C>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::encode::WeightedEncodeWorkspace<F: fgf::field::FieldBuffer>
+impl<F: fgf::field::FieldBuffer> core::fmt::Debug for ldpc::encode::WeightedEncodeWorkspace<F>
+pub fn ldpc::encode::WeightedEncodeWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for ldpc::encode::WeightedEncodeWorkspace<F> where WeightedWorkspaceState<F>: core::marker::Freeze
+impl<F> core::marker::Send for ldpc::encode::WeightedEncodeWorkspace<F> where WeightedWorkspaceState<F>: core::marker::Send
+impl<F> core::marker::Sync for ldpc::encode::WeightedEncodeWorkspace<F> where WeightedWorkspaceState<F>: core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::encode::WeightedEncodeWorkspace<F> where WeightedWorkspaceState<F>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::encode::WeightedEncodeWorkspace<F> where WeightedWorkspaceState<F>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::encode::WeightedEncodeWorkspace<F> where WeightedWorkspaceState<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::encode::WeightedEncodeWorkspace<F> where WeightedWorkspaceState<F>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::encode::WeightedEncoder<'c, F: fgf::field::FieldBuffer, C: ldpc::code::WeightedPresentation<F>>
+impl<'c, F: fgf::field::FieldBuffer, C: ldpc::code::WeightedPresentation<F>> ldpc::encode::WeightedEncoder<'c, F, C>
+pub const fn ldpc::encode::WeightedEncoder<'c, F, C>::code(&self) -> &'c ldpc::code::Certified<C>
+pub fn ldpc::encode::WeightedEncoder<'c, F, C>::encode_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ldpc::encode::WeightedEncodeWorkspace<F>) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::encode::WeightedEncoder<'c, F, C>::extract_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>])
+pub fn ldpc::encode::WeightedEncoder<'c, F, C>::information_set(&self) -> &[usize]
+pub fn ldpc::encode::WeightedEncoder<'c, F, C>::new(&'c ldpc::code::Certified<C>) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::encode::WeightedEncoder<'c, F, C>::systematic(&'c ldpc::code::Certified<C>, &[usize]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::encode::WeightedEncoder<'c, F, C>::workspace(&self) -> core::result::Result<ldpc::encode::WeightedEncodeWorkspace<F>, ldpc::error::Error>
+impl<F: fgf::field::FieldBuffer, C: ldpc::code::WeightedPresentation<F>> core::clone::Clone for ldpc::encode::WeightedEncoder<'_, F, C>
+pub fn ldpc::encode::WeightedEncoder<'_, F, C>::clone(&self) -> Self
+impl<F: fgf::field::FieldBuffer, C: ldpc::code::WeightedPresentation<F>> core::fmt::Debug for ldpc::encode::WeightedEncoder<'_, F, C>
+pub fn ldpc::encode::WeightedEncoder<'_, F, C>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F: fgf::field::FieldBuffer, C: ldpc::code::WeightedPresentation<F>> linear_code::code::Encoder for ldpc::encode::WeightedEncoder<'_, F, C>
+pub type ldpc::encode::WeightedEncoder<'_, F, C>::Code = ldpc::code::Certified<C>
+pub type ldpc::encode::WeightedEncoder<'_, F, C>::Error = ldpc::error::Error
+pub type ldpc::encode::WeightedEncoder<'_, F, C>::Workspace = ldpc::encode::WeightedEncodeWorkspace<F>
+pub fn ldpc::encode::WeightedEncoder<'_, F, C>::code(&self) -> &Self::Code
+pub fn ldpc::encode::WeightedEncoder<'_, F, C>::encode_into(&self, &[linear_code::code::Symbol<Self::Code>], &mut [linear_code::code::Symbol<Self::Code>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+pub fn ldpc::encode::WeightedEncoder<'_, F, C>::encoder_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<'c, F, C> core::marker::Freeze for ldpc::encode::WeightedEncoder<'c, F, C> where &'c ldpc::code::Certified<C>: core::marker::Freeze, WeightedPlan<F>: core::marker::Freeze
+impl<'c, F, C> core::marker::Send for ldpc::encode::WeightedEncoder<'c, F, C> where &'c ldpc::code::Certified<C>: core::marker::Send, WeightedPlan<F>: core::marker::Send
+impl<'c, F, C> core::marker::Sync for ldpc::encode::WeightedEncoder<'c, F, C> where &'c ldpc::code::Certified<C>: core::marker::Sync, WeightedPlan<F>: core::marker::Sync
+impl<'c, F, C> core::marker::Unpin for ldpc::encode::WeightedEncoder<'c, F, C> where &'c ldpc::code::Certified<C>: core::marker::Unpin, WeightedPlan<F>: core::marker::Unpin
+impl<'c, F, C> core::marker::UnsafeUnpin for ldpc::encode::WeightedEncoder<'c, F, C> where &'c ldpc::code::Certified<C>: core::marker::UnsafeUnpin, WeightedPlan<F>: core::marker::UnsafeUnpin
+impl<'c, F, C> core::panic::unwind_safe::RefUnwindSafe for ldpc::encode::WeightedEncoder<'c, F, C> where &'c ldpc::code::Certified<C>: core::panic::unwind_safe::RefUnwindSafe, WeightedPlan<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<'c, F, C> core::panic::unwind_safe::UnwindSafe for ldpc::encode::WeightedEncoder<'c, F, C> where &'c ldpc::code::Certified<C>: core::panic::unwind_safe::UnwindSafe, WeightedPlan<F>: core::panic::unwind_safe::UnwindSafe
+pub mod ldpc::error
+#[non_exhaustive] pub enum ldpc::error::Error
+pub ldpc::error::Error::Allocation
+pub ldpc::error::Error::Allocation::bytes: usize
+pub ldpc::error::Error::AmbiguousComponentRule
+pub ldpc::error::Error::AmbiguousComponentRule::degree: usize
+pub ldpc::error::Error::BeliefPropagation(bp_engine::error::DecodeError)
+pub ldpc::error::Error::Capacity
+pub ldpc::error::Error::Capacity::cols: usize
+pub ldpc::error::Error::Capacity::rows: usize
+pub ldpc::error::Error::ComponentStateSpace
+pub ldpc::error::Error::ComponentStateSpace::degree: usize
+pub ldpc::error::Error::ComponentStateSpace::rank: usize
+pub ldpc::error::Error::ComponentWidth
+pub ldpc::error::Error::ComponentWidth::check: usize
+pub ldpc::error::Error::ComponentWidth::degree: usize
+pub ldpc::error::Error::ComponentWidth::width: usize
+pub ldpc::error::Error::ContradictoryEvidence
+pub ldpc::error::Error::ContradictoryEvidence::coordinate: usize
+pub ldpc::error::Error::EvidenceCapacity
+pub ldpc::error::Error::FillerMismatch
+pub ldpc::error::Error::FillerMismatch::coordinate: usize
+pub ldpc::error::Error::Graph(fgraph::error::GraphError)
+pub ldpc::error::Error::IncompatibleRound
+pub ldpc::error::Error::InconsistentObservations
+pub ldpc::error::Error::InfeasibleComponent
+pub ldpc::error::Error::InfeasibleComponent::degree: usize
+pub ldpc::error::Error::InvalidBit
+pub ldpc::error::Error::InvalidBit::index: usize
+pub ldpc::error::Error::InvalidBit::value: u8
+pub ldpc::error::Error::InvalidCoupling
+pub ldpc::error::Error::InvalidCoupling::length: usize
+pub ldpc::error::Error::InvalidCoupling::memory: usize
+pub ldpc::error::Error::InvalidDegree
+pub ldpc::error::Error::InvalidDegree::checks: usize
+pub ldpc::error::Error::InvalidDegree::degree: usize
+pub ldpc::error::Error::InvalidDegree::variable: usize
+pub ldpc::error::Error::InvalidHammingOrder
+pub ldpc::error::Error::InvalidHammingOrder::order: usize
+pub ldpc::error::Error::InvalidLift
+pub ldpc::error::Error::InvalidLift::lift: usize
+pub ldpc::error::Error::InvalidShift
+pub ldpc::error::Error::InvalidShift::lift: usize
+pub ldpc::error::Error::InvalidShift::shift: i32
+pub ldpc::error::Error::InvalidWindow
+pub ldpc::error::Error::InvalidWindow::memory: usize
+pub ldpc::error::Error::InvalidWindow::width: usize
+pub ldpc::error::Error::Matrix(linear_code::error::CodeError)
+pub ldpc::error::Error::Metric(softmetric::error::MetricError)
+pub ldpc::error::Error::RateMatch(ratematch::error::RateMatchError)
+pub ldpc::error::Error::Underdetermined
+pub ldpc::error::Error::Underdetermined::rank: usize
+pub ldpc::error::Error::Underdetermined::unknowns: usize
+pub ldpc::error::Error::UnsupportedWindowBoundary
+impl core::clone::Clone for ldpc::error::Error
+pub fn ldpc::error::Error::clone(&self) -> Self
+impl core::cmp::Eq for ldpc::error::Error
+impl core::cmp::PartialEq for ldpc::error::Error
+pub fn ldpc::error::Error::eq(&self, &Self) -> bool
+impl core::convert::From<bp_engine::error::DecodeError> for ldpc::error::Error
+pub fn ldpc::error::Error::from(bp_engine::error::DecodeError) -> Self
+impl core::convert::From<fgraph::error::GraphError> for ldpc::error::Error
+pub fn ldpc::error::Error::from(fgraph::error::GraphError) -> Self
+impl core::convert::From<linear_code::error::CodeError> for ldpc::error::Error
+pub fn ldpc::error::Error::from(linear_code::error::CodeError) -> Self
+impl core::convert::From<ratematch::error::RateMatchError> for ldpc::error::Error
+pub fn ldpc::error::Error::from(ratematch::error::RateMatchError) -> Self
+impl core::convert::From<softmetric::error::MetricError> for ldpc::error::Error
+pub fn ldpc::error::Error::from(softmetric::error::MetricError) -> Self
+impl core::error::Error for ldpc::error::Error
+pub fn ldpc::error::Error::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for ldpc::error::Error
+pub fn ldpc::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ldpc::error::Error
+pub fn ldpc::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ldpc::error::Error
+impl core::marker::Freeze for ldpc::error::Error
+impl core::marker::Send for ldpc::error::Error
+impl core::marker::Sync for ldpc::error::Error
+impl core::marker::Unpin for ldpc::error::Error
+impl core::marker::UnsafeUnpin for ldpc::error::Error
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::error::Error
+impl core::panic::unwind_safe::UnwindSafe for ldpc::error::Error
+pub mod ldpc::rate
+pub struct ldpc::rate::BinaryHarq<L: softmetric::llr::repr::Llr>
+impl<L: softmetric::llr::repr::Llr> ldpc::rate::BinaryHarq<L>
+pub fn ldpc::rate::BinaryHarq<L>::channel(&self) -> &[L]
+pub fn ldpc::rate::BinaryHarq<L>::combine(&mut self, &ratematch::schedule::map::Schedule, &[L]) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::rate::BinaryHarq<L>::new(ratematch::schedule::shortening::Shortening) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::rate::BinaryHarq<L>::observation_count(&self, usize) -> u32
+pub fn ldpc::rate::BinaryHarq<L>::reset(&mut self)
+pub const fn ldpc::rate::BinaryHarq<L>::rounds(&self) -> u32
+pub const fn ldpc::rate::BinaryHarq<L>::shortening(&self) -> &ratematch::schedule::shortening::Shortening
+impl<L: core::cmp::PartialEq + softmetric::llr::repr::Llr> core::cmp::PartialEq for ldpc::rate::BinaryHarq<L>
+pub fn ldpc::rate::BinaryHarq<L>::eq(&self, &Self) -> bool
+impl<L: core::cmp::PartialEq + softmetric::llr::repr::Llr> core::marker::StructuralPartialEq for ldpc::rate::BinaryHarq<L>
+impl<L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::rate::BinaryHarq<L>
+pub fn ldpc::rate::BinaryHarq<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<L> core::marker::Freeze for ldpc::rate::BinaryHarq<L> where alloc::boxed::Box<[softmetric::llr::evidence::Evidence<L>]>: core::marker::Freeze, alloc::boxed::Box<[L]>: core::marker::Freeze
+impl<L> core::marker::Send for ldpc::rate::BinaryHarq<L> where alloc::boxed::Box<[softmetric::llr::evidence::Evidence<L>]>: core::marker::Send, alloc::boxed::Box<[L]>: core::marker::Send
+impl<L> core::marker::Sync for ldpc::rate::BinaryHarq<L> where alloc::boxed::Box<[softmetric::llr::evidence::Evidence<L>]>: core::marker::Sync, alloc::boxed::Box<[L]>: core::marker::Sync
+impl<L> core::marker::Unpin for ldpc::rate::BinaryHarq<L> where alloc::boxed::Box<[softmetric::llr::evidence::Evidence<L>]>: core::marker::Unpin, alloc::boxed::Box<[L]>: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for ldpc::rate::BinaryHarq<L> where alloc::boxed::Box<[softmetric::llr::evidence::Evidence<L>]>: core::marker::UnsafeUnpin, alloc::boxed::Box<[L]>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::rate::BinaryHarq<L> where alloc::boxed::Box<[softmetric::llr::evidence::Evidence<L>]>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[L]>: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::rate::BinaryHarq<L> where alloc::boxed::Box<[softmetric::llr::evidence::Evidence<L>]>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[L]>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::rate::QaryHarq<F: fgf::field::Field>
+impl<F: fgf::field::Field> ldpc::rate::QaryHarq<F>
+pub fn ldpc::rate::QaryHarq<F>::channel(&self) -> softmetric::qary::view::QaryView<'_, F>
+pub fn ldpc::rate::QaryHarq<F>::combine(&mut self, &ratematch::schedule::map::Schedule, softmetric::qary::view::QaryView<'_, F>) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::rate::QaryHarq<F>::new(ratematch::schedule::shortening::Shortening) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::rate::QaryHarq<F>::observation_count(&self, usize) -> u32
+pub fn ldpc::rate::QaryHarq<F>::reset(&mut self)
+pub const fn ldpc::rate::QaryHarq<F>::rounds(&self) -> u32
+pub const fn ldpc::rate::QaryHarq<F>::shortening(&self) -> &ratematch::schedule::shortening::Shortening
+impl<F: core::cmp::PartialEq + fgf::field::Field> core::cmp::PartialEq for ldpc::rate::QaryHarq<F>
+pub fn ldpc::rate::QaryHarq<F>::eq(&self, &Self) -> bool
+impl<F: core::cmp::PartialEq + fgf::field::Field> core::marker::StructuralPartialEq for ldpc::rate::QaryHarq<F>
+impl<F: core::fmt::Debug + fgf::field::Field> core::fmt::Debug for ldpc::rate::QaryHarq<F>
+pub fn ldpc::rate::QaryHarq<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for ldpc::rate::QaryHarq<F> where softmetric::qary::slab::QarySlab<F>: core::marker::Freeze
+impl<F> core::marker::Send for ldpc::rate::QaryHarq<F> where softmetric::qary::slab::QarySlab<F>: core::marker::Send
+impl<F> core::marker::Sync for ldpc::rate::QaryHarq<F> where softmetric::qary::slab::QarySlab<F>: core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::rate::QaryHarq<F> where softmetric::qary::slab::QarySlab<F>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::rate::QaryHarq<F> where softmetric::qary::slab::QarySlab<F>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::rate::QaryHarq<F> where softmetric::qary::slab::QarySlab<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::rate::QaryHarq<F> where softmetric::qary::slab::QarySlab<F>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::rate::RatePlan
+impl ldpc::rate::RatePlan
+pub fn ldpc::rate::RatePlan::bound(&self) -> ratematch::schedule::shortening::BoundSchedule<'_>
+pub fn ldpc::rate::RatePlan::code_len(&self) -> usize
+pub fn ldpc::rate::RatePlan::new(ratematch::schedule::map::Schedule, ratematch::schedule::shortening::Shortening) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::rate::RatePlan::punctured_count(&self) -> usize
+pub const fn ldpc::rate::RatePlan::schedule(&self) -> &ratematch::schedule::map::Schedule
+pub fn ldpc::rate::RatePlan::shortened_count(&self) -> usize
+pub const fn ldpc::rate::RatePlan::shortening(&self) -> &ratematch::schedule::shortening::Shortening
+pub fn ldpc::rate::RatePlan::tx_len(&self) -> usize
+pub fn ldpc::rate::RatePlan::unshortened(ratematch::schedule::map::Schedule) -> core::result::Result<Self, ldpc::error::Error>
+impl core::cmp::Eq for ldpc::rate::RatePlan
+impl core::cmp::PartialEq for ldpc::rate::RatePlan
+pub fn ldpc::rate::RatePlan::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ldpc::rate::RatePlan
+pub fn ldpc::rate::RatePlan::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ldpc::rate::RatePlan
+impl core::marker::Freeze for ldpc::rate::RatePlan
+impl core::marker::Send for ldpc::rate::RatePlan
+impl core::marker::Sync for ldpc::rate::RatePlan
+impl core::marker::Unpin for ldpc::rate::RatePlan
+impl core::marker::UnsafeUnpin for ldpc::rate::RatePlan
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::rate::RatePlan
+impl core::panic::unwind_safe::UnwindSafe for ldpc::rate::RatePlan
+pub const ldpc::rate::MAX_EVIDENCE_OBS: u32
+pub fn ldpc::rate::dematch_binary_into<L: softmetric::llr::repr::Llr>(&ldpc::rate::RatePlan, &[L], &mut [L]) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::rate::dematch_qary_into<F: fgf::field::Field>(&ldpc::rate::RatePlan, softmetric::qary::view::QaryView<'_, F>, &mut [f32]) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::rate::transmit_binary_into(&ldpc::rate::RatePlan, &[fgf::field::Elem<linear_code::code::Gf1>], &mut [fgf::field::Elem<linear_code::code::Gf1>]) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::rate::transmit_bits_into(&ldpc::rate::RatePlan, &[u8], &mut [u8]) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::rate::transmit_weighted_into<F: fgf::field::Field>(&ldpc::rate::RatePlan, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>]) -> core::result::Result<(), ldpc::error::Error>
+pub mod ldpc::recover
+pub struct ldpc::recover::BinaryErasureDecoder<'c>
+impl<'c> ldpc::recover::BinaryErasureDecoder<'c>
+pub const fn ldpc::recover::BinaryErasureDecoder<'c>::code(&self) -> &'c ldpc::code::BinaryCode
+pub const fn ldpc::recover::BinaryErasureDecoder<'c>::new(&'c ldpc::code::BinaryCode) -> Self
+pub fn ldpc::recover::BinaryErasureDecoder<'c>::recover_into(&self, &[fgf::field::Elem<linear_code::code::Gf1>], &[usize], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut ldpc::recover::BinaryErasureWorkspace) -> core::result::Result<ldpc::recover::RecoveryReport, ldpc::error::Error>
+pub fn ldpc::recover::BinaryErasureDecoder<'c>::workspace(&self) -> core::result::Result<ldpc::recover::BinaryErasureWorkspace, ldpc::error::Error>
+impl linear_code::decode::ErasureDecoder for ldpc::recover::BinaryErasureDecoder<'_>
+pub type ldpc::recover::BinaryErasureDecoder<'_>::Code = ldpc::code::BinaryCode
+pub type ldpc::recover::BinaryErasureDecoder<'_>::Error = ldpc::error::Error
+pub type ldpc::recover::BinaryErasureDecoder<'_>::Report = ldpc::recover::RecoveryReport
+pub type ldpc::recover::BinaryErasureDecoder<'_>::Workspace = ldpc::recover::BinaryErasureWorkspace
+pub fn ldpc::recover::BinaryErasureDecoder<'_>::code(&self) -> &Self::Code
+pub fn ldpc::recover::BinaryErasureDecoder<'_>::erasure_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+pub fn ldpc::recover::BinaryErasureDecoder<'_>::recover_into(&self, &[fgf::field::Elem<linear_code::code::Gf1>], &[usize], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut Self::Workspace) -> core::result::Result<Self::Report, Self::Error>
+impl<'c> core::clone::Clone for ldpc::recover::BinaryErasureDecoder<'c>
+pub fn ldpc::recover::BinaryErasureDecoder<'c>::clone(&self) -> Self
+impl<'c> core::fmt::Debug for ldpc::recover::BinaryErasureDecoder<'c>
+pub fn ldpc::recover::BinaryErasureDecoder<'c>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'c> core::marker::Freeze for ldpc::recover::BinaryErasureDecoder<'c>
+impl<'c> core::marker::Send for ldpc::recover::BinaryErasureDecoder<'c>
+impl<'c> core::marker::Sync for ldpc::recover::BinaryErasureDecoder<'c>
+impl<'c> core::marker::Unpin for ldpc::recover::BinaryErasureDecoder<'c>
+impl<'c> core::marker::UnsafeUnpin for ldpc::recover::BinaryErasureDecoder<'c>
+impl<'c> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::BinaryErasureDecoder<'c>
+impl<'c> core::panic::unwind_safe::UnwindSafe for ldpc::recover::BinaryErasureDecoder<'c>
+pub struct ldpc::recover::BinaryErasureWorkspace
+impl core::fmt::Debug for ldpc::recover::BinaryErasureWorkspace
+pub fn ldpc::recover::BinaryErasureWorkspace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ldpc::recover::BinaryErasureWorkspace
+impl core::marker::Send for ldpc::recover::BinaryErasureWorkspace
+impl core::marker::Sync for ldpc::recover::BinaryErasureWorkspace
+impl core::marker::Unpin for ldpc::recover::BinaryErasureWorkspace
+impl core::marker::UnsafeUnpin for ldpc::recover::BinaryErasureWorkspace
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::BinaryErasureWorkspace
+impl core::panic::unwind_safe::UnwindSafe for ldpc::recover::BinaryErasureWorkspace
+pub struct ldpc::recover::BinaryRecoveryPlan<'c>
+impl<'c> ldpc::recover::BinaryRecoveryPlan<'c>
+pub const fn ldpc::recover::BinaryRecoveryPlan<'c>::code(&self) -> &'c ldpc::code::BinaryCode
+pub fn ldpc::recover::BinaryRecoveryPlan<'c>::erased(&self) -> &[usize]
+pub fn ldpc::recover::BinaryRecoveryPlan<'c>::new(&'c ldpc::code::BinaryCode, &[usize]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::recover::BinaryRecoveryPlan<'c>::recover_into(&self, &[fgf::field::Elem<linear_code::code::Gf1>], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut ldpc::recover::BinaryRecoveryWorkspace) -> core::result::Result<ldpc::recover::RecoveryReport, ldpc::error::Error>
+pub fn ldpc::recover::BinaryRecoveryPlan<'c>::workspace(&self) -> core::result::Result<ldpc::recover::BinaryRecoveryWorkspace, ldpc::error::Error>
+impl core::fmt::Debug for ldpc::recover::BinaryRecoveryPlan<'_>
+pub fn ldpc::recover::BinaryRecoveryPlan<'_>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'c> core::clone::Clone for ldpc::recover::BinaryRecoveryPlan<'c>
+pub fn ldpc::recover::BinaryRecoveryPlan<'c>::clone(&self) -> Self
+impl<'c> core::marker::Freeze for ldpc::recover::BinaryRecoveryPlan<'c>
+impl<'c> core::marker::Send for ldpc::recover::BinaryRecoveryPlan<'c>
+impl<'c> core::marker::Sync for ldpc::recover::BinaryRecoveryPlan<'c>
+impl<'c> core::marker::Unpin for ldpc::recover::BinaryRecoveryPlan<'c>
+impl<'c> core::marker::UnsafeUnpin for ldpc::recover::BinaryRecoveryPlan<'c>
+impl<'c> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::BinaryRecoveryPlan<'c>
+impl<'c> core::panic::unwind_safe::UnwindSafe for ldpc::recover::BinaryRecoveryPlan<'c>
+pub struct ldpc::recover::BinaryRecoveryWorkspace
+impl core::fmt::Debug for ldpc::recover::BinaryRecoveryWorkspace
+pub fn ldpc::recover::BinaryRecoveryWorkspace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ldpc::recover::BinaryRecoveryWorkspace
+impl core::marker::Send for ldpc::recover::BinaryRecoveryWorkspace
+impl core::marker::Sync for ldpc::recover::BinaryRecoveryWorkspace
+impl core::marker::Unpin for ldpc::recover::BinaryRecoveryWorkspace
+impl core::marker::UnsafeUnpin for ldpc::recover::BinaryRecoveryWorkspace
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::BinaryRecoveryWorkspace
+impl core::panic::unwind_safe::UnwindSafe for ldpc::recover::BinaryRecoveryWorkspace
+pub struct ldpc::recover::RecoveryReport
+pub ldpc::recover::RecoveryReport::erased_count: usize
+pub ldpc::recover::RecoveryReport::peeled_count: usize
+pub ldpc::recover::RecoveryReport::residual_rows: usize
+pub ldpc::recover::RecoveryReport::residual_unknowns: usize
+impl core::clone::Clone for ldpc::recover::RecoveryReport
+pub fn ldpc::recover::RecoveryReport::clone(&self) -> Self
+impl core::cmp::Eq for ldpc::recover::RecoveryReport
+impl core::cmp::PartialEq for ldpc::recover::RecoveryReport
+pub fn ldpc::recover::RecoveryReport::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ldpc::recover::RecoveryReport
+pub fn ldpc::recover::RecoveryReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ldpc::recover::RecoveryReport
+impl core::marker::StructuralPartialEq for ldpc::recover::RecoveryReport
+impl core::marker::Freeze for ldpc::recover::RecoveryReport
+impl core::marker::Send for ldpc::recover::RecoveryReport
+impl core::marker::Sync for ldpc::recover::RecoveryReport
+impl core::marker::Unpin for ldpc::recover::RecoveryReport
+impl core::marker::UnsafeUnpin for ldpc::recover::RecoveryReport
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::RecoveryReport
+impl core::panic::unwind_safe::UnwindSafe for ldpc::recover::RecoveryReport
+pub struct ldpc::recover::WeightedErasureDecoder<'c, F: fgf::field::FieldBuffer + 'static>
+impl<'c, F: fgf::field::FieldBuffer + 'static> ldpc::recover::WeightedErasureDecoder<'c, F>
+pub const fn ldpc::recover::WeightedErasureDecoder<'c, F>::code(&self) -> &'c ldpc::code::WeightedCode<F>
+pub const fn ldpc::recover::WeightedErasureDecoder<'c, F>::new(&'c ldpc::code::WeightedCode<F>) -> Self
+pub fn ldpc::recover::WeightedErasureDecoder<'c, F>::recover_into(&self, &[fgf::field::Elem<F>], &[usize], &mut [fgf::field::Elem<F>], &mut ldpc::recover::WeightedErasureWorkspace<F>) -> core::result::Result<ldpc::recover::RecoveryReport, ldpc::error::Error>
+pub fn ldpc::recover::WeightedErasureDecoder<'c, F>::workspace(&self) -> core::result::Result<ldpc::recover::WeightedErasureWorkspace<F>, ldpc::error::Error>
+impl<F: fgf::field::FieldBuffer + 'static> core::clone::Clone for ldpc::recover::WeightedErasureDecoder<'_, F>
+pub fn ldpc::recover::WeightedErasureDecoder<'_, F>::clone(&self) -> Self
+impl<F: fgf::field::FieldBuffer + 'static> core::fmt::Debug for ldpc::recover::WeightedErasureDecoder<'_, F>
+pub fn ldpc::recover::WeightedErasureDecoder<'_, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F: fgf::field::FieldBuffer + 'static> linear_code::decode::ErasureDecoder for ldpc::recover::WeightedErasureDecoder<'_, F>
+pub type ldpc::recover::WeightedErasureDecoder<'_, F>::Code = ldpc::code::WeightedCode<F>
+pub type ldpc::recover::WeightedErasureDecoder<'_, F>::Error = ldpc::error::Error
+pub type ldpc::recover::WeightedErasureDecoder<'_, F>::Report = ldpc::recover::RecoveryReport
+pub type ldpc::recover::WeightedErasureDecoder<'_, F>::Workspace = ldpc::recover::WeightedErasureWorkspace<F>
+pub fn ldpc::recover::WeightedErasureDecoder<'_, F>::code(&self) -> &Self::Code
+pub fn ldpc::recover::WeightedErasureDecoder<'_, F>::erasure_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+pub fn ldpc::recover::WeightedErasureDecoder<'_, F>::recover_into(&self, &[fgf::field::Elem<F>], &[usize], &mut [fgf::field::Elem<F>], &mut Self::Workspace) -> core::result::Result<Self::Report, Self::Error>
+impl<'c, F> core::marker::Freeze for ldpc::recover::WeightedErasureDecoder<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Freeze
+impl<'c, F> core::marker::Send for ldpc::recover::WeightedErasureDecoder<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Send
+impl<'c, F> core::marker::Sync for ldpc::recover::WeightedErasureDecoder<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Sync
+impl<'c, F> core::marker::Unpin for ldpc::recover::WeightedErasureDecoder<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Unpin
+impl<'c, F> core::marker::UnsafeUnpin for ldpc::recover::WeightedErasureDecoder<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::UnsafeUnpin
+impl<'c, F> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::WeightedErasureDecoder<'c, F> where &'c ldpc::code::WeightedCode<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<'c, F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedErasureDecoder<'c, F> where &'c ldpc::code::WeightedCode<F>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::recover::WeightedErasureWorkspace<F: fgf::field::FieldBuffer + 'static>
+impl<F: fgf::field::FieldBuffer + 'static> core::fmt::Debug for ldpc::recover::WeightedErasureWorkspace<F>
+pub fn ldpc::recover::WeightedErasureWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Freeze, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Freeze
+impl<F> core::marker::Send for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Send, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Send
+impl<F> core::marker::Sync for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Sync, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Unpin, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::UnsafeUnpin, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::panic::unwind_safe::RefUnwindSafe, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::panic::unwind_safe::UnwindSafe, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::recover::WeightedRecoveryPlan<'c, F: fgf::field::FieldBuffer + 'static>
+impl<'c, F: fgf::field::FieldBuffer + 'static> ldpc::recover::WeightedRecoveryPlan<'c, F>
+pub const fn ldpc::recover::WeightedRecoveryPlan<'c, F>::code(&self) -> &'c ldpc::code::WeightedCode<F>
+pub fn ldpc::recover::WeightedRecoveryPlan<'c, F>::erased(&self) -> &[usize]
+pub fn ldpc::recover::WeightedRecoveryPlan<'c, F>::new(&'c ldpc::code::WeightedCode<F>, &[usize]) -> core::result::Result<Self, ldpc::error::Error>
+pub fn ldpc::recover::WeightedRecoveryPlan<'c, F>::recover_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ldpc::recover::WeightedRecoveryWorkspace<F>) -> core::result::Result<ldpc::recover::RecoveryReport, ldpc::error::Error>
+pub fn ldpc::recover::WeightedRecoveryPlan<'c, F>::workspace(&self) -> core::result::Result<ldpc::recover::WeightedRecoveryWorkspace<F>, ldpc::error::Error>
+impl<F: fgf::field::FieldBuffer + 'static> core::clone::Clone for ldpc::recover::WeightedRecoveryPlan<'_, F>
+pub fn ldpc::recover::WeightedRecoveryPlan<'_, F>::clone(&self) -> Self
+impl<F: fgf::field::FieldBuffer + 'static> core::fmt::Debug for ldpc::recover::WeightedRecoveryPlan<'_, F>
+pub fn ldpc::recover::WeightedRecoveryPlan<'_, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'c, F> core::marker::Freeze for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Freeze, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Freeze + core::marker::Freeze
+impl<'c, F> core::marker::Send for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Send, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Send + core::marker::Send
+impl<'c, F> core::marker::Sync for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Sync, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Sync + core::marker::Sync
+impl<'c, F> core::marker::Unpin for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Unpin, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Unpin + core::marker::Unpin
+impl<'c, F> core::marker::UnsafeUnpin for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::UnsafeUnpin, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::UnsafeUnpin + core::marker::UnsafeUnpin
+impl<'c, F> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::panic::unwind_safe::RefUnwindSafe + core::panic::unwind_safe::RefUnwindSafe
+impl<'c, F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::panic::unwind_safe::UnwindSafe + core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::recover::WeightedRecoveryWorkspace<F: fgf::field::FieldBuffer + 'static>
+impl<F: fgf::field::FieldBuffer + 'static> core::fmt::Debug for ldpc::recover::WeightedRecoveryWorkspace<F>
+pub fn ldpc::recover::WeightedRecoveryWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for ldpc::recover::WeightedRecoveryWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Freeze, core::option::Option<WeightedPlanInner<F>>: core::marker::Freeze
+impl<F> core::marker::Send for ldpc::recover::WeightedRecoveryWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Send, core::option::Option<WeightedPlanInner<F>>: core::marker::Send
+impl<F> core::marker::Sync for ldpc::recover::WeightedRecoveryWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Sync, core::option::Option<WeightedPlanInner<F>>: core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::recover::WeightedRecoveryWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Unpin, core::option::Option<WeightedPlanInner<F>>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::recover::WeightedRecoveryWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::UnsafeUnpin, core::option::Option<WeightedPlanInner<F>>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::WeightedRecoveryWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::panic::unwind_safe::RefUnwindSafe, core::option::Option<WeightedPlanInner<F>>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedRecoveryWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::panic::unwind_safe::UnwindSafe, core::option::Option<WeightedPlanInner<F>>: core::panic::unwind_safe::UnwindSafe
+pub mod ldpc::window
+pub struct ldpc::window::BinaryWindowDecoder<'c, 'p, L: softmetric::llr::repr::Llr>
+impl<'c, 'p, L: softmetric::llr::repr::Llr> ldpc::window::BinaryWindowDecoder<'c, 'p, L>
+pub const fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::check(&self) -> bp_engine::binary::check::SingleParity
+pub const fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::code(&self) -> &'c ldpc::construction::SpatialCode<ldpc::code::BinaryCode>
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::decode_bits_into(&self, &[L], &mut [u8], &mut ldpc::window::BinaryWindowWorkspace<L>) -> core::result::Result<ldpc::decode::Outcome<ldpc::window::WindowReport>, ldpc::error::Error>
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::decode_soft_into(&self, &[L], &mut [fgf::field::Elem<linear_code::code::Gf1>], &mut ldpc::window::BinaryWindowWorkspace<L>) -> core::result::Result<ldpc::decode::Outcome<ldpc::window::WindowReport>, ldpc::error::Error>
+pub const fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::early_termination(&self) -> bool
+pub const fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::max_iterations(&self) -> u32
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::new(&'c ldpc::construction::SpatialCode<ldpc::code::BinaryCode>, &'p ldpc::window::BinaryWindowPlan, bp_engine::binary::check::SingleParity, bp_engine::schedule::Schedule, u32) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::plan(&self) -> &'p ldpc::window::BinaryWindowPlan
+pub const fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::schedule(&self) -> bp_engine::schedule::Schedule
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::set_early_termination(&mut self, bool)
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::set_max_iterations(&mut self, u32)
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::set_schedule(&mut self, bp_engine::schedule::Schedule) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::set_syndrome_cadence(&mut self, core::num::nonzero::NonZeroU32)
+pub const fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::syndrome_cadence(&self) -> core::num::nonzero::NonZeroU32
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::validate_workspace(&self, &ldpc::window::BinaryWindowWorkspace<L>)
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::workspace(&self) -> core::result::Result<ldpc::window::BinaryWindowWorkspace<L>, ldpc::error::Error>
+impl<'c, 'p, L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::window::BinaryWindowDecoder<'c, 'p, L>
+pub fn ldpc::window::BinaryWindowDecoder<'c, 'p, L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'c, 'p, L> core::marker::Freeze for ldpc::window::BinaryWindowDecoder<'c, 'p, L> where core::marker::PhantomData<L>: core::marker::Freeze
+impl<'c, 'p, L> core::marker::Send for ldpc::window::BinaryWindowDecoder<'c, 'p, L> where core::marker::PhantomData<L>: core::marker::Send
+impl<'c, 'p, L> core::marker::Sync for ldpc::window::BinaryWindowDecoder<'c, 'p, L> where core::marker::PhantomData<L>: core::marker::Sync
+impl<'c, 'p, L> core::marker::Unpin for ldpc::window::BinaryWindowDecoder<'c, 'p, L> where core::marker::PhantomData<L>: core::marker::Unpin
+impl<'c, 'p, L> core::marker::UnsafeUnpin for ldpc::window::BinaryWindowDecoder<'c, 'p, L> where core::marker::PhantomData<L>: core::marker::UnsafeUnpin
+impl<'c, 'p, L> core::panic::unwind_safe::RefUnwindSafe for ldpc::window::BinaryWindowDecoder<'c, 'p, L> where core::marker::PhantomData<L>: core::panic::unwind_safe::RefUnwindSafe
+impl<'c, 'p, L> core::panic::unwind_safe::UnwindSafe for ldpc::window::BinaryWindowDecoder<'c, 'p, L> where core::marker::PhantomData<L>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::window::BinaryWindowPlan
+impl ldpc::window::BinaryWindowPlan
+pub const fn ldpc::window::BinaryWindowPlan::coupling_length(&self) -> usize
+pub const fn ldpc::window::BinaryWindowPlan::max_window_check_degree(&self) -> usize
+pub const fn ldpc::window::BinaryWindowPlan::max_window_edges(&self) -> usize
+pub const fn ldpc::window::BinaryWindowPlan::max_window_variables(&self) -> usize
+pub const fn ldpc::window::BinaryWindowPlan::memory(&self) -> usize
+pub fn ldpc::window::BinaryWindowPlan::new(&ldpc::construction::SpatialCode<ldpc::code::BinaryCode>, usize) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::window::BinaryWindowPlan::section_variables(&self) -> usize
+pub const fn ldpc::window::BinaryWindowPlan::template_count(&self) -> usize
+pub const fn ldpc::window::BinaryWindowPlan::width(&self) -> usize
+impl core::clone::Clone for ldpc::window::BinaryWindowPlan
+pub fn ldpc::window::BinaryWindowPlan::clone(&self) -> Self
+impl core::fmt::Debug for ldpc::window::BinaryWindowPlan
+pub fn ldpc::window::BinaryWindowPlan::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ldpc::window::BinaryWindowPlan
+impl core::marker::Send for ldpc::window::BinaryWindowPlan
+impl core::marker::Sync for ldpc::window::BinaryWindowPlan
+impl core::marker::Unpin for ldpc::window::BinaryWindowPlan
+impl core::marker::UnsafeUnpin for ldpc::window::BinaryWindowPlan
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::window::BinaryWindowPlan
+impl core::panic::unwind_safe::UnwindSafe for ldpc::window::BinaryWindowPlan
+pub struct ldpc::window::BinaryWindowWorkspace<L: softmetric::llr::repr::Llr>
+impl<L: softmetric::llr::repr::Llr> ldpc::window::BinaryWindowWorkspace<L>
+pub const fn ldpc::window::BinaryWindowWorkspace<L>::max_window_variables(&self) -> usize
+pub const fn ldpc::window::BinaryWindowWorkspace<L>::mother_variables(&self) -> usize
+pub fn ldpc::window::BinaryWindowWorkspace<L>::reset(&mut self)
+pub const fn ldpc::window::BinaryWindowWorkspace<L>::template_count(&self) -> usize
+impl<L: core::clone::Clone + softmetric::llr::repr::Llr> core::clone::Clone for ldpc::window::BinaryWindowWorkspace<L>
+pub fn ldpc::window::BinaryWindowWorkspace<L>::clone(&self) -> Self
+impl<L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::window::BinaryWindowWorkspace<L>
+pub fn ldpc::window::BinaryWindowWorkspace<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<L> core::marker::Freeze for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Freeze, alloc::boxed::Box<[L]>: core::marker::Freeze
+impl<L> core::marker::Send for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Send, alloc::boxed::Box<[L]>: core::marker::Send
+impl<L> core::marker::Sync for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Sync, alloc::boxed::Box<[L]>: core::marker::Sync
+impl<L> core::marker::Unpin for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Unpin, alloc::boxed::Box<[L]>: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::UnsafeUnpin, alloc::boxed::Box<[L]>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[L]>: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[L]>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::window::QaryWindowDecoder<'c, 'p, F: fgf::field::binary::BinaryField>
+impl<'c, 'p, F: fgf::field::binary::BinaryField> ldpc::window::QaryWindowDecoder<'c, 'p, F>
+pub const fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::algorithm(&self) -> bp_engine::nonbinary::workspace::Algorithm
+pub const fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::code(&self) -> &'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>
+pub fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::decode_soft_into(&self, softmetric::qary::view::QaryView<'_, F>, &mut [fgf::field::Elem<F>], &mut ldpc::window::QaryWindowWorkspace<F>) -> core::result::Result<ldpc::decode::Outcome<ldpc::window::WindowReport>, ldpc::error::Error>
+pub const fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::early_termination(&self) -> bool
+pub const fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::max_iterations(&self) -> u32
+pub fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::new(&'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>, &'p ldpc::window::QaryWindowPlan<F>, bp_engine::nonbinary::workspace::Algorithm, bp_engine::schedule::Schedule, u32) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::plan(&self) -> &'p ldpc::window::QaryWindowPlan<F>
+pub const fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::schedule(&self) -> bp_engine::schedule::Schedule
+pub fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::set_early_termination(&mut self, bool)
+pub fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::set_max_iterations(&mut self, u32)
+pub fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::set_schedule(&mut self, bp_engine::schedule::Schedule) -> core::result::Result<(), ldpc::error::Error>
+pub fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::validate_workspace(&self, &ldpc::window::QaryWindowWorkspace<F>)
+pub fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::workspace(&self) -> core::result::Result<ldpc::window::QaryWindowWorkspace<F>, ldpc::error::Error>
+impl<'c, 'p, F: core::fmt::Debug + fgf::field::binary::BinaryField> core::fmt::Debug for ldpc::window::QaryWindowDecoder<'c, 'p, F>
+pub fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'c, 'p, F> core::marker::Freeze for ldpc::window::QaryWindowDecoder<'c, 'p, F> where &'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>: core::marker::Freeze, &'p ldpc::window::QaryWindowPlan<F>: core::marker::Freeze, alloc::boxed::Box<[bp_engine::nonbinary::decoder::Decoder<'p, F>]>: core::marker::Freeze
+impl<'c, 'p, F> core::marker::Send for ldpc::window::QaryWindowDecoder<'c, 'p, F> where &'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>: core::marker::Send, &'p ldpc::window::QaryWindowPlan<F>: core::marker::Send, alloc::boxed::Box<[bp_engine::nonbinary::decoder::Decoder<'p, F>]>: core::marker::Send
+impl<'c, 'p, F> core::marker::Sync for ldpc::window::QaryWindowDecoder<'c, 'p, F> where &'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>: core::marker::Sync, &'p ldpc::window::QaryWindowPlan<F>: core::marker::Sync, alloc::boxed::Box<[bp_engine::nonbinary::decoder::Decoder<'p, F>]>: core::marker::Sync
+impl<'c, 'p, F> core::marker::Unpin for ldpc::window::QaryWindowDecoder<'c, 'p, F> where &'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>: core::marker::Unpin, &'p ldpc::window::QaryWindowPlan<F>: core::marker::Unpin, alloc::boxed::Box<[bp_engine::nonbinary::decoder::Decoder<'p, F>]>: core::marker::Unpin
+impl<'c, 'p, F> core::marker::UnsafeUnpin for ldpc::window::QaryWindowDecoder<'c, 'p, F> where &'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>: core::marker::UnsafeUnpin, &'p ldpc::window::QaryWindowPlan<F>: core::marker::UnsafeUnpin, alloc::boxed::Box<[bp_engine::nonbinary::decoder::Decoder<'p, F>]>: core::marker::UnsafeUnpin
+impl<'c, 'p, F> core::panic::unwind_safe::RefUnwindSafe for ldpc::window::QaryWindowDecoder<'c, 'p, F> where &'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>: core::panic::unwind_safe::RefUnwindSafe, &'p ldpc::window::QaryWindowPlan<F>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[bp_engine::nonbinary::decoder::Decoder<'p, F>]>: core::panic::unwind_safe::RefUnwindSafe
+impl<'c, 'p, F> core::panic::unwind_safe::UnwindSafe for ldpc::window::QaryWindowDecoder<'c, 'p, F> where &'c ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>: core::panic::unwind_safe::UnwindSafe, &'p ldpc::window::QaryWindowPlan<F>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[bp_engine::nonbinary::decoder::Decoder<'p, F>]>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::window::QaryWindowPlan<F: fgf::field::binary::BinaryField>
+impl<F: fgf::field::binary::BinaryField> ldpc::window::QaryWindowPlan<F>
+pub const fn ldpc::window::QaryWindowPlan<F>::coupling_length(&self) -> usize
+pub const fn ldpc::window::QaryWindowPlan<F>::max_window_check_degree(&self) -> usize
+pub const fn ldpc::window::QaryWindowPlan<F>::max_window_edges(&self) -> usize
+pub const fn ldpc::window::QaryWindowPlan<F>::max_window_variables(&self) -> usize
+pub const fn ldpc::window::QaryWindowPlan<F>::memory(&self) -> usize
+pub fn ldpc::window::QaryWindowPlan<F>::new(&ldpc::construction::SpatialCode<ldpc::code::WeightedCode<F>>, usize) -> core::result::Result<Self, ldpc::error::Error>
+pub const fn ldpc::window::QaryWindowPlan<F>::section_variables(&self) -> usize
+pub const fn ldpc::window::QaryWindowPlan<F>::template_count(&self) -> usize
+pub const fn ldpc::window::QaryWindowPlan<F>::width(&self) -> usize
+impl<F: core::clone::Clone + fgf::field::binary::BinaryField> core::clone::Clone for ldpc::window::QaryWindowPlan<F>
+pub fn ldpc::window::QaryWindowPlan<F>::clone(&self) -> Self
+impl<F: core::fmt::Debug + fgf::field::binary::BinaryField> core::fmt::Debug for ldpc::window::QaryWindowPlan<F>
+pub fn ldpc::window::QaryWindowPlan<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for ldpc::window::QaryWindowPlan<F> where alloc::boxed::Box<[fgraph::topology::csr::WeightedTannerGraph<F>]>: core::marker::Freeze
+impl<F> core::marker::Send for ldpc::window::QaryWindowPlan<F> where alloc::boxed::Box<[fgraph::topology::csr::WeightedTannerGraph<F>]>: core::marker::Send
+impl<F> core::marker::Sync for ldpc::window::QaryWindowPlan<F> where alloc::boxed::Box<[fgraph::topology::csr::WeightedTannerGraph<F>]>: core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::window::QaryWindowPlan<F> where alloc::boxed::Box<[fgraph::topology::csr::WeightedTannerGraph<F>]>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::window::QaryWindowPlan<F> where alloc::boxed::Box<[fgraph::topology::csr::WeightedTannerGraph<F>]>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::window::QaryWindowPlan<F> where alloc::boxed::Box<[fgraph::topology::csr::WeightedTannerGraph<F>]>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::window::QaryWindowPlan<F> where alloc::boxed::Box<[fgraph::topology::csr::WeightedTannerGraph<F>]>: core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::window::QaryWindowWorkspace<F: fgf::field::binary::BinaryField>
+impl<F: fgf::field::binary::BinaryField> ldpc::window::QaryWindowWorkspace<F>
+pub const fn ldpc::window::QaryWindowWorkspace<F>::algorithm(&self) -> bp_engine::nonbinary::workspace::Algorithm
+pub const fn ldpc::window::QaryWindowWorkspace<F>::max_window_variables(&self) -> usize
+pub const fn ldpc::window::QaryWindowWorkspace<F>::mother_variables(&self) -> usize
+pub fn ldpc::window::QaryWindowWorkspace<F>::reset(&mut self)
+pub const fn ldpc::window::QaryWindowWorkspace<F>::template_count(&self) -> usize
+impl<F: core::clone::Clone + fgf::field::binary::BinaryField> core::clone::Clone for ldpc::window::QaryWindowWorkspace<F>
+pub fn ldpc::window::QaryWindowWorkspace<F>::clone(&self) -> Self
+impl<F: core::fmt::Debug + fgf::field::binary::BinaryField> core::fmt::Debug for ldpc::window::QaryWindowWorkspace<F>
+pub fn ldpc::window::QaryWindowWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for ldpc::window::QaryWindowWorkspace<F> where alloc::boxed::Box<[bp_engine::nonbinary::workspace::Workspace<F>]>: core::marker::Freeze, alloc::boxed::Box<[softmetric::qary::slab::QarySlab<F>]>: core::marker::Freeze, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Freeze + core::marker::Freeze
+impl<F> core::marker::Send for ldpc::window::QaryWindowWorkspace<F> where alloc::boxed::Box<[bp_engine::nonbinary::workspace::Workspace<F>]>: core::marker::Send, alloc::boxed::Box<[softmetric::qary::slab::QarySlab<F>]>: core::marker::Send, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Send + core::marker::Send
+impl<F> core::marker::Sync for ldpc::window::QaryWindowWorkspace<F> where alloc::boxed::Box<[bp_engine::nonbinary::workspace::Workspace<F>]>: core::marker::Sync, alloc::boxed::Box<[softmetric::qary::slab::QarySlab<F>]>: core::marker::Sync, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Sync + core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::window::QaryWindowWorkspace<F> where alloc::boxed::Box<[bp_engine::nonbinary::workspace::Workspace<F>]>: core::marker::Unpin, alloc::boxed::Box<[softmetric::qary::slab::QarySlab<F>]>: core::marker::Unpin, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Unpin + core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::window::QaryWindowWorkspace<F> where alloc::boxed::Box<[bp_engine::nonbinary::workspace::Workspace<F>]>: core::marker::UnsafeUnpin, alloc::boxed::Box<[softmetric::qary::slab::QarySlab<F>]>: core::marker::UnsafeUnpin, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::UnsafeUnpin + core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::window::QaryWindowWorkspace<F> where alloc::boxed::Box<[bp_engine::nonbinary::workspace::Workspace<F>]>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[softmetric::qary::slab::QarySlab<F>]>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::panic::unwind_safe::RefUnwindSafe + core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::window::QaryWindowWorkspace<F> where alloc::boxed::Box<[bp_engine::nonbinary::workspace::Workspace<F>]>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[softmetric::qary::slab::QarySlab<F>]>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::panic::unwind_safe::UnwindSafe + core::panic::unwind_safe::UnwindSafe
+pub struct ldpc::window::WindowReport
+pub ldpc::window::WindowReport::active_checks: u32
+pub ldpc::window::WindowReport::converged: bool
+pub ldpc::window::WindowReport::satisfied_checks: u32
+pub ldpc::window::WindowReport::sections_committed: usize
+pub ldpc::window::WindowReport::total_iterations: u64
+pub ldpc::window::WindowReport::unconverged_windows: usize
+impl core::clone::Clone for ldpc::window::WindowReport
+pub fn ldpc::window::WindowReport::clone(&self) -> Self
+impl core::cmp::Eq for ldpc::window::WindowReport
+impl core::cmp::PartialEq for ldpc::window::WindowReport
+pub fn ldpc::window::WindowReport::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ldpc::window::WindowReport
+pub fn ldpc::window::WindowReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ldpc::window::WindowReport
+pub fn ldpc::window::WindowReport::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for ldpc::window::WindowReport
+impl core::marker::StructuralPartialEq for ldpc::window::WindowReport
+impl core::marker::Freeze for ldpc::window::WindowReport
+impl core::marker::Send for ldpc::window::WindowReport
+impl core::marker::Sync for ldpc::window::WindowReport
+impl core::marker::Unpin for ldpc::window::WindowReport
+impl core::marker::UnsafeUnpin for ldpc::window::WindowReport
+impl core::panic::unwind_safe::RefUnwindSafe for ldpc::window::WindowReport
+impl core::panic::unwind_safe::UnwindSafe for ldpc::window::WindowReport
