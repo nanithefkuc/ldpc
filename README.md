@@ -28,7 +28,7 @@ The minimum supported Rust version is `1.93` (edition `2024`).
 
 ```toml
 [dependencies]
-ldpc-codec = "=0.1.0"
+ldpc-codec = "0.1.0"
 ```
 
 Setting `default-features = false` selects the `#![no_std]` + `alloc` build.
