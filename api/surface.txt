@@ -455,13 +455,13 @@ impl<L: core::clone::Clone + softmetric::llr::repr::Llr> core::clone::Clone for 
 pub fn ldpc::decode::BinaryWorkspace<L>::clone(&self) -> Self
 impl<L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::decode::BinaryWorkspace<L>
 pub fn ldpc::decode::BinaryWorkspace<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl<L> core::marker::Freeze for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Freeze
-impl<L> core::marker::Send for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Send
-impl<L> core::marker::Sync for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Sync
-impl<L> core::marker::Unpin for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Unpin
-impl<L> core::marker::UnsafeUnpin for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::UnsafeUnpin
-impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::panic::unwind_safe::RefUnwindSafe
-impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::panic::unwind_safe::UnwindSafe
+impl<L> core::marker::Freeze for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Freeze, core::option::Option<QcLayeredWorkspace<L>>: core::marker::Freeze
+impl<L> core::marker::Send for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Send, core::option::Option<QcLayeredWorkspace<L>>: core::marker::Send
+impl<L> core::marker::Sync for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Sync, core::option::Option<QcLayeredWorkspace<L>>: core::marker::Sync
+impl<L> core::marker::Unpin for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::Unpin, core::option::Option<QcLayeredWorkspace<L>>: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::marker::UnsafeUnpin, core::option::Option<QcLayeredWorkspace<L>>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::panic::unwind_safe::RefUnwindSafe, core::option::Option<QcLayeredWorkspace<L>>: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::decode::BinaryWorkspace<L> where bp_engine::binary::workspace::Workspace<L>: core::panic::unwind_safe::UnwindSafe, core::option::Option<QcLayeredWorkspace<L>>: core::panic::unwind_safe::UnwindSafe
 pub struct ldpc::decode::BpReport
 pub ldpc::decode::BpReport::active_checks: u32
 pub ldpc::decode::BpReport::converged: bool
@@ -880,13 +880,13 @@ impl<'c, F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedEras
 pub struct ldpc::recover::WeightedErasureWorkspace<F: fgf::field::FieldBuffer + 'static>
 impl<F: fgf::field::FieldBuffer + 'static> core::fmt::Debug for ldpc::recover::WeightedErasureWorkspace<F>
 pub fn ldpc::recover::WeightedErasureWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl<F> core::marker::Freeze for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Freeze, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Freeze
-impl<F> core::marker::Send for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Send, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Send
-impl<F> core::marker::Sync for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Sync, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Sync
-impl<F> core::marker::Unpin for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Unpin, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Unpin
-impl<F> core::marker::UnsafeUnpin for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::UnsafeUnpin, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::UnsafeUnpin
-impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::panic::unwind_safe::RefUnwindSafe, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::panic::unwind_safe::RefUnwindSafe
-impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::panic::unwind_safe::UnwindSafe, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::panic::unwind_safe::UnwindSafe
+impl<F> core::marker::Freeze for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Freeze, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Freeze, core::option::Option<gfm::dense::matrix::Matrix<F>>: core::marker::Freeze
+impl<F> core::marker::Send for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Send, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Send, core::option::Option<gfm::dense::matrix::Matrix<F>>: core::marker::Send
+impl<F> core::marker::Sync for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Sync, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Sync, core::option::Option<gfm::dense::matrix::Matrix<F>>: core::marker::Sync
+impl<F> core::marker::Unpin for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::Unpin, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::Unpin, core::option::Option<gfm::dense::matrix::Matrix<F>>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::marker::UnsafeUnpin, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::marker::UnsafeUnpin, core::option::Option<gfm::dense::matrix::Matrix<F>>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::panic::unwind_safe::RefUnwindSafe, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::panic::unwind_safe::RefUnwindSafe, core::option::Option<gfm::dense::matrix::Matrix<F>>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedErasureWorkspace<F> where alloc::vec::Vec<fgf::field::Elem<F>>: core::panic::unwind_safe::UnwindSafe, fgraph::residual::adapter::ResidualScratch<fgraph::weight::Weighted<F>>: core::panic::unwind_safe::UnwindSafe, core::option::Option<gfm::dense::matrix::Matrix<F>>: core::panic::unwind_safe::UnwindSafe
 pub struct ldpc::recover::WeightedRecoveryPlan<'c, F: fgf::field::FieldBuffer + 'static>
 impl<'c, F: fgf::field::FieldBuffer + 'static> ldpc::recover::WeightedRecoveryPlan<'c, F>
 pub const fn ldpc::recover::WeightedRecoveryPlan<'c, F>::code(&self) -> &'c ldpc::code::WeightedCode<F>
@@ -898,13 +898,13 @@ impl<F: fgf::field::FieldBuffer + 'static> core::clone::Clone for ldpc::recover:
 pub fn ldpc::recover::WeightedRecoveryPlan<'_, F>::clone(&self) -> Self
 impl<F: fgf::field::FieldBuffer + 'static> core::fmt::Debug for ldpc::recover::WeightedRecoveryPlan<'_, F>
 pub fn ldpc::recover::WeightedRecoveryPlan<'_, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl<'c, F> core::marker::Freeze for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Freeze, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Freeze + core::marker::Freeze
-impl<'c, F> core::marker::Send for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Send, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Send + core::marker::Send
-impl<'c, F> core::marker::Sync for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Sync, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Sync + core::marker::Sync
-impl<'c, F> core::marker::Unpin for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Unpin, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Unpin + core::marker::Unpin
-impl<'c, F> core::marker::UnsafeUnpin for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::UnsafeUnpin, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::UnsafeUnpin + core::marker::UnsafeUnpin
-impl<'c, F> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::panic::unwind_safe::RefUnwindSafe + core::panic::unwind_safe::RefUnwindSafe
-impl<'c, F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::panic::unwind_safe::UnwindSafe + core::panic::unwind_safe::UnwindSafe
+impl<'c, F> core::marker::Freeze for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Freeze, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Freeze, core::option::Option<WeightedCompiledPlan<F>>: core::marker::Freeze
+impl<'c, F> core::marker::Send for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Send, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Send, core::option::Option<WeightedCompiledPlan<F>>: core::marker::Send
+impl<'c, F> core::marker::Sync for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Sync, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Sync, core::option::Option<WeightedCompiledPlan<F>>: core::marker::Sync
+impl<'c, F> core::marker::Unpin for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::Unpin, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::Unpin, core::option::Option<WeightedCompiledPlan<F>>: core::marker::Unpin
+impl<'c, F> core::marker::UnsafeUnpin for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::marker::UnsafeUnpin, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::marker::UnsafeUnpin, core::option::Option<WeightedCompiledPlan<F>>: core::marker::UnsafeUnpin
+impl<'c, F> core::panic::unwind_safe::RefUnwindSafe for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::panic::unwind_safe::RefUnwindSafe, core::option::Option<WeightedCompiledPlan<F>>: core::panic::unwind_safe::RefUnwindSafe
+impl<'c, F> core::panic::unwind_safe::UnwindSafe for ldpc::recover::WeightedRecoveryPlan<'c, F> where &'c ldpc::code::WeightedCode<F>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[fgf::field::Elem<F>]>: core::panic::unwind_safe::UnwindSafe, core::option::Option<WeightedCompiledPlan<F>>: core::panic::unwind_safe::UnwindSafe
 pub struct ldpc::recover::WeightedRecoveryWorkspace<F: fgf::field::FieldBuffer + 'static>
 impl<F: fgf::field::FieldBuffer + 'static> core::fmt::Debug for ldpc::recover::WeightedRecoveryWorkspace<F>
 pub fn ldpc::recover::WeightedRecoveryWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
@@ -975,13 +975,13 @@ impl<L: core::clone::Clone + softmetric::llr::repr::Llr> core::clone::Clone for 
 pub fn ldpc::window::BinaryWindowWorkspace<L>::clone(&self) -> Self
 impl<L: core::fmt::Debug + softmetric::llr::repr::Llr> core::fmt::Debug for ldpc::window::BinaryWindowWorkspace<L>
 pub fn ldpc::window::BinaryWindowWorkspace<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl<L> core::marker::Freeze for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Freeze, alloc::boxed::Box<[L]>: core::marker::Freeze
-impl<L> core::marker::Send for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Send, alloc::boxed::Box<[L]>: core::marker::Send
-impl<L> core::marker::Sync for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Sync, alloc::boxed::Box<[L]>: core::marker::Sync
-impl<L> core::marker::Unpin for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Unpin, alloc::boxed::Box<[L]>: core::marker::Unpin
-impl<L> core::marker::UnsafeUnpin for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::UnsafeUnpin, alloc::boxed::Box<[L]>: core::marker::UnsafeUnpin
-impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[L]>: core::panic::unwind_safe::RefUnwindSafe
-impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[L]>: core::panic::unwind_safe::UnwindSafe
+impl<L> core::marker::Freeze for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Freeze, alloc::boxed::Box<[L]>: core::marker::Freeze, BinaryWarmScratch<L>: core::marker::Freeze
+impl<L> core::marker::Send for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Send, alloc::boxed::Box<[L]>: core::marker::Send, BinaryWarmScratch<L>: core::marker::Send
+impl<L> core::marker::Sync for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Sync, alloc::boxed::Box<[L]>: core::marker::Sync, BinaryWarmScratch<L>: core::marker::Sync
+impl<L> core::marker::Unpin for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::Unpin, alloc::boxed::Box<[L]>: core::marker::Unpin, BinaryWarmScratch<L>: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::marker::UnsafeUnpin, alloc::boxed::Box<[L]>: core::marker::UnsafeUnpin, BinaryWarmScratch<L>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::panic::unwind_safe::RefUnwindSafe, alloc::boxed::Box<[L]>: core::panic::unwind_safe::RefUnwindSafe, BinaryWarmScratch<L>: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for ldpc::window::BinaryWindowWorkspace<L> where alloc::boxed::Box<[bp_engine::binary::workspace::Workspace<L>]>: core::panic::unwind_safe::UnwindSafe, alloc::boxed::Box<[L]>: core::panic::unwind_safe::UnwindSafe, BinaryWarmScratch<L>: core::panic::unwind_safe::UnwindSafe
 pub struct ldpc::window::QaryWindowDecoder<'c, 'p, F: fgf::field::binary::BinaryField>
 impl<'c, 'p, F: fgf::field::binary::BinaryField> ldpc::window::QaryWindowDecoder<'c, 'p, F>
 pub const fn ldpc::window::QaryWindowDecoder<'c, 'p, F>::algorithm(&self) -> bp_engine::nonbinary::workspace::Algorithm

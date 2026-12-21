@@ -8,7 +8,7 @@ spatially-coupled, and generalized LDPC codes).
 
 - Registry package: `ldpc-codec` (`[lib] name = "ldpc"`).
 - MSRV: Rust `1.93`, edition `2024`, `#![no_std]` + `alloc`, `#![forbid(unsafe_code)]`, `#![warn(missing_docs)]`.
-- Dependencies (`U4`): SemVer caret floors `fgf = "4.5.0"`, `gfm = "2.2.3"`, `fgraph = "0.1.0"` (`residual`), `softmetric = "0.1.0"`, `ratematch = "0.1.0"`, `linear-code = "0.2.0"` (`matrix`), `bp-engine = "0.1.0"`. No `rand`, `libm`, `archmage`, `simdispatch`, or upstream `internals`.
+- Dependencies (`U4`): SemVer caret floors `fgf = "4.5.0"`, `gfm = "2.3.0"`, `fgraph = "0.1.1"` (`residual`), `softmetric = "0.1.1"`, `ratematch = "0.1.1"`, `linear-code = "0.2.1"` (`matrix`), `bp-engine = "0.1.1"`. No `rand`, `libm`, `archmage`, `simdispatch`, or upstream `internals`.
 - Features:
   - `default = ["std", "simd"]`
   - `std` — enables `std` across dependencies and `component::{ComponentDecoder, ComponentWorkspace}`.

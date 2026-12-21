@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Raised runtime SemVer caret floors to `fgf = "4.5.0"`, `gfm = "2.3.0"`,
+  `fgraph = "0.1.1"`, `softmetric = "0.1.1"`, `ratematch = "0.1.1"`,
+  `linear-code = "0.2.1"`, and `bp-engine = "0.1.1"`, and refreshed
+  `Cargo.lock` and `AGENTS.md`.
+- Updated `certify_binary` to preserve right-to-left dual-diagonal parity
+  columns in default information sets, added the safe bit-sliced
+  `QcDualDiagEncoder` fast path for quasi-cyclic codes, and added the safe
+  `Z`-lane striped layered `QcLayeredPlan` fast path composing
+  `softmetric::ops::min_sum_extrinsic_striped` (`#2`).
+- Added mother-edge-indexed warm-start `c2v` message carry-over across
+  overlapping SC-LDPC sliding windows, added an exact probability-domain BCJR
+  fast path in `src/component/siso.rs`, replaced byte-per-bit binary erasure
+  recovery with reusable flat peeling plus bit-packed `gfm::bits`
+  (`BitPle::redecompose`), and added reusable `Hybrid` / `ScalarElimPlan`
+  weighted erasure recovery (`#3`).
+
 ### Fixed
 
 - Fixed strict CSR bounds diagnostics in `BinaryCode::{from_csr, from_logical_csr}`

@@ -140,6 +140,10 @@ mod tests {
         assert_eq!(certified.check_count(), 324);
         assert_eq!(certified.independent_active_rows().len(), 324);
         assert_eq!(certified.default_information_set().len(), 324);
+        assert!(
+            (0..324).eq(certified.default_information_set().iter().copied()),
+            "default information set should preserve leading systematic coordinates"
+        );
 
         let inner = certified.inner();
         assert_eq!(inner.variable_count(), 648);

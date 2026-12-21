@@ -52,7 +52,7 @@ enum WeightedPlan<F: FieldBuffer> {
     ApproximateTriangular(Box<[WeightedRu<F>]>),
     GeneralSystematic {
         h_i: WeightedCsr<F>,
-        h_p_ple: DensePle<F>,
+        h_p_ple: Box<DensePle<F>>,
         parity_cols: Box<[u32]>,
     },
 }
@@ -244,7 +244,7 @@ impl<'c, F: FieldBuffer, C: WeightedPresentation<F>> WeightedEncoder<'c, F, C> {
             identity,
             plan: WeightedPlan::GeneralSystematic {
                 h_i: h_i_b.finish(),
-                h_p_ple,
+                h_p_ple: Box::new(h_p_ple),
                 parity_cols: parity_cols.into_boxed_slice(),
             },
         })

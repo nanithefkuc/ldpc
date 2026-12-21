@@ -1,37 +1,46 @@
-use super::plan::{BinaryCarrier, validate_and_mark_erased};
+use super::plan::validate_and_mark_erased;
 use super::report::RecoveryReport;
 use crate::alloc_util::{alloc_vec_filled, try_reserve_vec};
 use crate::code::BinaryCode;
 use crate::error::Error;
 use alloc::vec::Vec;
 use core::fmt;
-use core::num::NonZeroUsize;
 use fgf::Elem;
-use fgraph::peel::{Peeler, PoolConfig, VariableState};
-use fgraph::residual::ResidualScratch;
-use fgraph::topology::Edges;
-use fgraph::weight::{Bits, Unit};
-use fgraph::{CheckId, GraphError, VarId};
-use gfm::dense::Matrix;
-use gfm::hybrid::Hybrid;
+use gfm::bits::{
+    BitMatrix, Ple as BitPle, PleScratch as BitPleScratch, SolveScratch as BitSolveScratch,
+};
 use linear_code::code::Gf1;
 use linear_code::decode::ErasureDecoder;
+
+struct BitResidualSolver {
+    a: BitMatrix,
+    dirty: Vec<(u32, u32)>,
+    rhs: BitMatrix,
+    sol: BitMatrix,
+    ple: Option<BitPle>,
+    ple_scratch: BitPleScratch,
+    solve_scratch: BitSolveScratch,
+}
 
 /// Reusable scratch workspace for [`BinaryErasureDecoder`].
 ///
 /// Bound to compatible `(variable_count, active_check_count)` geometries so one
 /// workspace can be reused across distinct [`BinaryCode`] instances of the same
-/// shape.
+/// shape. Retains both flat degree-1 peeling buffers and bit-packed `GF(2)`
+/// residual solver scratch (`gfm::bits`).
 pub struct BinaryErasureWorkspace {
     geometry: (usize, usize),
     is_erased: Vec<bool>,
     staged: Vec<Elem<Gf1>>,
-    unknowns: Vec<VarId>,
-    support_buf: Vec<VarId>,
-    unit_weights_buf: Vec<Unit>,
-    zero_rhs: Vec<u8>,
-    residual_scratch: ResidualScratch<Unit>,
-    hybrid_determined: Vec<bool>,
+    row_deg: Vec<u32>,
+    row_xor: Vec<u32>,
+    row_rhs: Vec<u8>,
+    row_alive: Vec<bool>,
+    deg1_queue: Vec<u32>,
+    unknowns: Vec<u32>,
+    var_to_unknown: Vec<u32>,
+    residual_rows: Vec<u32>,
+    bit_solver: Option<BitResidualSolver>,
 }
 
 impl fmt::Debug for BinaryErasureWorkspace {
@@ -42,8 +51,8 @@ impl fmt::Debug for BinaryErasureWorkspace {
     }
 }
 
-/// Exact adaptive erasure decoder for [`BinaryCode`] combining degree-one peeling
-/// with `gfm::hybrid::Hybrid` inactivation solving.
+/// Exact adaptive erasure decoder for [`BinaryCode`] combining reusable
+/// degree-one peeling with bit-packed `gfm::bits` `GF(2)` elimination.
 #[derive(Clone, Debug)]
 pub struct BinaryErasureDecoder<'c> {
     code: &'c BinaryCode,
@@ -72,25 +81,27 @@ impl<'c> BinaryErasureDecoder<'c> {
     pub fn workspace(&self) -> Result<BinaryErasureWorkspace, Error> {
         let n = self.code.variable_count();
         let active_checks = self.code.active_check_count();
-        let max_deg = self.code.graph().max_check_degree() as usize;
 
         Ok(BinaryErasureWorkspace {
             geometry: (n, active_checks),
             is_erased: alloc_vec_filled(n, false)?,
             staged: alloc_vec_filled(n, Elem::<Gf1>::ZERO)?,
+            row_deg: alloc_vec_filled(active_checks, 0u32)?,
+            row_xor: alloc_vec_filled(active_checks, 0u32)?,
+            row_rhs: alloc_vec_filled(active_checks, 0u8)?,
+            row_alive: alloc_vec_filled(active_checks, false)?,
+            deg1_queue: try_reserve_vec(active_checks)?,
             unknowns: try_reserve_vec(n)?,
-            support_buf: try_reserve_vec(max_deg)?,
-            unit_weights_buf: alloc_vec_filled(max_deg, Unit)?,
-            zero_rhs: alloc_vec_filled(1, 0u8)?,
-            residual_scratch: ResidualScratch::new(),
-            hybrid_determined: try_reserve_vec(n)?,
+            var_to_unknown: alloc_vec_filled(n, u32::MAX)?,
+            residual_rows: try_reserve_vec(active_checks)?,
+            bit_solver: None,
         })
     }
 
     /// Recovers the full codeword from `received` given unordered `erased`
     /// coordinates, writing the reconstructed codeword to `out`.
     ///
-    /// Always runs `Hybrid` on non-empty residual systems before reporting
+    /// Always solves non-empty residual systems over `GF(2)` before reporting
     /// underdetermination so inconsistent observations return
     /// [`Error::InconsistentObservations`]. Leaves `out` untouched on `Err`.
     ///
@@ -100,8 +111,8 @@ impl<'c> BinaryErasureDecoder<'c> {
     ///   violate or contradict the parity-check constraints.
     /// - Returns [`Error::Underdetermined`] if the surviving observations are
     ///   consistent but do not uniquely determine all erased coordinates.
-    /// - Returns [`Error::Graph`], [`Error::Capacity`], or [`Error::Allocation`]
-    ///   on lower-layer limits.
+    /// - Returns [`Error::Capacity`] or [`Error::Allocation`] on lower-layer
+    ///   limits.
     ///
     /// # Panics
     ///
@@ -166,67 +177,105 @@ impl<'c> BinaryErasureDecoder<'c> {
             });
         }
 
-        let var_span = NonZeroUsize::new(n).expect("n > 0 when erased is non-empty");
-        let check_span = NonZeroUsize::new(active_checks).expect("active_checks > 0 checked above");
-        let mut peeler = Peeler::<Bits, Unit>::new(1, PoolConfig::new(var_span, check_span))?;
-
-        for (v, &erased_flag) in workspace.is_erased.iter().enumerate() {
+        for (v, (&erased_flag, &sym)) in workspace.is_erased.iter().zip(received).enumerate() {
             if !erased_flag {
-                let sym = received[v];
                 workspace.staged[v] = sym;
-                let byte = u8::from(!sym.is_zero());
-                peeler.learn_copy(VarId::new(v as u64), &[byte])?;
             }
         }
 
+        workspace.deg1_queue.clear();
         for check in 0..active_checks {
             let vars = graph
                 .check_neighbors(check as u32)
                 .expect("valid active check");
-            workspace.support_buf.clear();
-            workspace
-                .support_buf
-                .extend(vars.iter().map(|&v| VarId::new(u64::from(v))));
-            workspace.unit_weights_buf.resize(vars.len(), Unit);
-            let edges = Edges::new(&workspace.support_buf, &workspace.unit_weights_buf)?;
-            match peeler.push_check(CheckId::new(check as u64), edges, &workspace.zero_rhs) {
-                Ok(()) => {}
-                Err(GraphError::InconsistentCheck { .. }) => {
+            let mut deg = 0u32;
+            let mut xor = 0u32;
+            let mut rhs = 0u8;
+            for &v in vars {
+                let v_idx = v as usize;
+                if workspace.is_erased[v_idx] {
+                    deg += 1;
+                    xor ^= v;
+                } else {
+                    rhs ^= u8::from(!workspace.staged[v_idx].is_zero());
+                }
+            }
+            if deg == 0 {
+                if rhs != 0 {
                     return Err(Error::InconsistentObservations);
                 }
-                Err(err) => return Err(Error::Graph(err)),
+                workspace.row_alive[check] = false;
+                workspace.row_deg[check] = 0;
+            } else {
+                workspace.row_alive[check] = true;
+                workspace.row_deg[check] = deg;
+                workspace.row_xor[check] = xor;
+                workspace.row_rhs[check] = rhs;
+                if deg == 1 {
+                    workspace.deg1_queue.push(check as u32);
+                }
+            }
+        }
+
+        while let Some(chk) = workspace.deg1_queue.pop() {
+            let c_idx = chk as usize;
+            if !workspace.row_alive[c_idx] || workspace.row_deg[c_idx] != 1 {
+                continue;
+            }
+            let v = workspace.row_xor[c_idx];
+            let v_idx = v as usize;
+            workspace.row_alive[c_idx] = false;
+            if !workspace.is_erased[v_idx] {
+                continue;
+            }
+            let bit = workspace.row_rhs[c_idx];
+            workspace.is_erased[v_idx] = false;
+            workspace.staged[v_idx] = if bit == 0 {
+                Elem::<Gf1>::ZERO
+            } else {
+                Elem::<Gf1>::ONE
+            };
+
+            if let Some(edges) = graph.variable_edges(v) {
+                for &edge in edges {
+                    let r2 = graph.edge_check(edge).expect("valid edge") as usize;
+                    if !workspace.row_alive[r2] {
+                        continue;
+                    }
+                    let prev_deg = workspace.row_deg[r2];
+                    debug_assert!(prev_deg >= 1);
+                    let next_deg = prev_deg - 1;
+                    workspace.row_deg[r2] = next_deg;
+                    workspace.row_xor[r2] ^= v;
+                    workspace.row_rhs[r2] ^= bit;
+                    if next_deg == 0 {
+                        if workspace.row_rhs[r2] != 0 {
+                            return Err(Error::InconsistentObservations);
+                        }
+                        workspace.row_alive[r2] = false;
+                    } else if next_deg == 1 {
+                        workspace.deg1_queue.push(r2 as u32);
+                    }
+                }
             }
         }
 
         workspace.unknowns.clear();
         for (v, &erased_flag) in workspace.is_erased.iter().enumerate() {
             if erased_flag {
-                let var = VarId::new(v as u64);
-                match peeler.variable_state(var) {
-                    VariableState::Known(bytes) => {
-                        let byte = bytes[0];
-                        assert!(
-                            byte <= 1,
-                            "BinaryErasureDecoder::recover_into: non-binary peeled byte {byte} at coordinate {v}"
-                        );
-                        workspace.staged[v] = if byte == 0 {
-                            Elem::<Gf1>::ZERO
-                        } else {
-                            Elem::<Gf1>::ONE
-                        };
-                    }
-                    VariableState::Unknown => workspace.unknowns.push(var),
-                    VariableState::Retired => unreachable!("peeler never retires variables"),
-                }
+                let ord = u32::try_from(workspace.unknowns.len()).expect("n fits u32");
+                workspace.var_to_unknown[v] = ord;
+                workspace
+                    .unknowns
+                    .push(u32::try_from(v).expect("n fits u32"));
+            } else {
+                workspace.var_to_unknown[v] = u32::MAX;
             }
         }
 
         let residual_unknowns = workspace.unknowns.len();
         let peeled_count = erased.len() - residual_unknowns;
         if residual_unknowns == 0 {
-            if !graph.is_codeword_scalar::<Gf1>(&workspace.staged) {
-                return Err(Error::InconsistentObservations);
-            }
             out.copy_from_slice(&workspace.staged);
             return Ok(RecoveryReport {
                 erased_count: erased.len(),
@@ -236,9 +285,19 @@ impl<'c> BinaryErasureDecoder<'c> {
             });
         }
 
-        let view =
-            peeler.residual_for_columns(&mut workspace.residual_scratch, &workspace.unknowns)?;
-        let residual_rows = view.row_count();
+        workspace.residual_rows.clear();
+        for (check, (&alive, &deg)) in workspace
+            .row_alive
+            .iter()
+            .zip(&workspace.row_deg)
+            .enumerate()
+        {
+            if alive && deg > 0 {
+                workspace.residual_rows.push(check as u32);
+            }
+        }
+
+        let residual_rows = workspace.residual_rows.len();
         if residual_rows == 0 {
             return Err(Error::Underdetermined {
                 unknowns: residual_unknowns,
@@ -246,18 +305,67 @@ impl<'c> BinaryErasureDecoder<'c> {
             });
         }
 
-        let mut values = Matrix::<BinaryCarrier>::zeros(residual_unknowns, 1)
-            .map_err(Error::from_gfm_capacity)?;
-        workspace.hybrid_determined.resize(residual_unknowns, false);
-        workspace.hybrid_determined.fill(false);
+        let reuse_exact = workspace
+            .bit_solver
+            .as_ref()
+            .is_some_and(|s| s.a.rows() == residual_rows && s.a.cols() == residual_unknowns);
+        if !reuse_exact {
+            let (ple_scratch, solve_scratch) = match workspace.bit_solver.take() {
+                Some(prev) => (prev.ple_scratch, prev.solve_scratch),
+                None => (BitPleScratch::new(), BitSolveScratch::new()),
+            };
+            let a = BitMatrix::zeros(residual_rows, residual_unknowns)
+                .map_err(Error::from_gfm_capacity)?;
+            let rhs = BitMatrix::zeros(residual_rows, 1).map_err(Error::from_gfm_capacity)?;
+            let sol = BitMatrix::zeros(residual_unknowns, 1).map_err(Error::from_gfm_capacity)?;
+            workspace.bit_solver = Some(BitResidualSolver {
+                a,
+                dirty: Vec::new(),
+                rhs,
+                sol,
+                ple: None,
+                ple_scratch,
+                solve_scratch,
+            });
+        }
 
-        let mut hybrid = Hybrid::<BinaryCarrier>::new(residual_unknowns, 1);
-        hybrid.extend_equations(&view);
+        let solver = workspace
+            .bit_solver
+            .as_mut()
+            .expect("bit_solver initialized above");
+        if reuse_exact {
+            for &(r, c) in &solver.dirty {
+                solver.a.set(r as usize, c as usize, false);
+            }
+        }
+        solver.dirty.clear();
+        for (i, &check) in workspace.residual_rows.iter().enumerate() {
+            let vars = graph.check_neighbors(check).expect("valid active check");
+            for &v in vars {
+                let ord = workspace.var_to_unknown[v as usize];
+                if ord != u32::MAX {
+                    solver.a.set(i, ord as usize, true);
+                    solver.dirty.push((i as u32, ord));
+                }
+            }
+            solver.rhs.set(i, 0, workspace.row_rhs[check as usize] != 0);
+        }
 
-        let rank = hybrid
-            .solve_into(&mut values, &mut workspace.hybrid_determined)
+        let ple = match &mut solver.ple {
+            Some(existing) => {
+                existing.redecompose(&solver.a, &mut solver.ple_scratch);
+                &*existing
+            }
+            slot @ None => {
+                let decomposed = BitPle::decompose(solver.a.clone(), &mut solver.ple_scratch);
+                slot.insert(decomposed)
+            }
+        };
+
+        ple.solve_into(&solver.rhs, &mut solver.sol, &mut solver.solve_scratch)
             .map_err(|_| Error::InconsistentObservations)?;
 
+        let rank = ple.rank();
         if rank < residual_unknowns {
             return Err(Error::Underdetermined {
                 unknowns: residual_unknowns,
@@ -265,22 +373,12 @@ impl<'c> BinaryErasureDecoder<'c> {
             });
         }
 
-        for (col_idx, &var) in workspace.unknowns.iter().enumerate() {
-            let byte = values.row(col_idx)[0];
-            assert!(
-                byte <= 1,
-                "BinaryErasureDecoder::recover_into: non-binary carrier byte {byte} recovered at coordinate {}",
-                var.get()
-            );
-            workspace.staged[var.get() as usize] = if byte == 0 {
-                Elem::<Gf1>::ZERO
-            } else {
+        for (ord, &v) in workspace.unknowns.iter().enumerate() {
+            workspace.staged[v as usize] = if solver.sol.get(ord, 0) {
                 Elem::<Gf1>::ONE
+            } else {
+                Elem::<Gf1>::ZERO
             };
-        }
-
-        if !graph.is_codeword_scalar::<Gf1>(&workspace.staged) {
-            return Err(Error::InconsistentObservations);
         }
 
         out.copy_from_slice(&workspace.staged);
@@ -441,6 +539,14 @@ mod tests {
         assert_eq!(rep_stop.peeled_count, 0);
         assert_eq!(rep_stop.residual_unknowns, 3);
         assert_eq!(rep_stop.residual_rows, 3);
+        assert_eq!(out, cw);
+
+        // Second identical-shape stopping-set solve hits BitPle::redecompose reuse path.
+        out.fill(Elem::<Gf1>::ZERO);
+        let rep_stop2 = dec
+            .recover_into(&rx, &[0, 1, 2], &mut out, &mut ws)
+            .unwrap();
+        assert_eq!(rep_stop2, rep_stop);
         assert_eq!(out, cw);
 
         // Isolated variable x4 erased -> Underdetermined { unknowns: 1, rank: 0 }

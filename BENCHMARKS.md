@@ -4,9 +4,9 @@
 
 - Host order: `Golden Cove / Willow Cove`. Each cell reports independent per-host medians, not paired ratios.
 - Direction: lower latency (`µs/op`, `ms/batch`) is better; higher throughput (`Melem/s`) and speedup (`x`) are better.
-- Native best tier: each host runs its runtime-dispatched `softmetric` / `bp-engine` kernel tier (`V3` on Golden Cove; `V4` on Willow Cove), compared against permissive competitors (`syndrome`, `ldpc-toolbox`, `aff3ct`) and `ldpc` downgraded at runtime via `SIMD_BACKEND=scalar`.
+- Native best tier: each host runs its runtime-dispatched `softmetric` / `bp-engine` / `fgf` kernel tier (`V3` on Golden Cove; `V4` on Willow Cove), compared against permissive competitors (`syndrome`, `ldpc-toolbox`, `aff3ct`) and `ldpc` downgraded at runtime via `SIMD_BACKEND=scalar`.
 - Element accounting: Wi-Fi encoding and binary erasure recovery report codeword bits (`648` / call); Wi-Fi belief-propagation decoding reports graph edges per converged decode (`2,376` / call); self-baseline rows report coded bits or symbols (`288` SC-LDPC, `56` GLDPC, `64` `GF(16)`, `128` `Mersenne31`), TX LLRs (`960` HARQ combine across two `480`-symbol rounds), or edge-iteration updates (`32 * 5 = 160` for `GF(256)` Lab-STICC); batch scaling rows report edge-iteration updates across the 64-frame slab (`2,376 * 10 * 64 = 1,520,640` / batch).
-- Precision: three significant figures, aggregated as the median of three independent Criterion baseline medians (`pub-1`..`pub-3`, `scalar-pub-1`..`scalar-pub-3`, and `batch-pub-1`..`batch-pub-3`).
+- Precision: three significant figures, aggregated as the median of three interleaved Criterion baseline medians per host in a single exclusive session.
 
 ## Hosts & Provenance
 
@@ -17,13 +17,13 @@
 
 | Setting | Value |
 | --- | --- |
-| Crate | `ldpc-codec` `0.1.0` (`ldpc` lib; `fgf = "=4.5.0"`, `gfm = "=2.2.3"`, `fgraph = "=0.1.0"`, `softmetric = "=0.1.0"`, `ratematch = "=0.1.0"`, `linear-code = "=0.2.0"`, `bp-engine = "=0.1.0"`), features `std,simd,simd512,parallel` |
+| Crate | `ldpc-codec` `0.1.0` (`ldpc` lib; `fgf = "=4.5.0"`, `gfm = "=2.3.0"`, `fgraph = "=0.1.1"`, `softmetric = "=0.1.1"`, `ratematch = "=0.1.1"`, `linear-code = "=0.2.1"`, `bp-engine = "=0.1.1"`), features `std,simd,simd512,parallel` |
 | Harness | Standalone unpublished workspace `benches/compare/`, Criterion `0.8.2`, `wchannel` `v0.2.0` (`BiAwgn`, `PatternSampler`, `Seed`) |
 | Build profile | `bench` (`lto = "thin"`, `codegen-units = 1`, no custom `RUSTFLAGS`; AFF3CT C++ bridge built with `-O3 -std=c++17`) |
 | Single-thread execution | `RAYON_NUM_THREADS=1`, exclusive host benchmark lock, isolated core pin, ASLR disabled (`setarch -R`) |
 | Batch execution | Exclusive host benchmark lock without core pinning (`--no-pin`) so Rayon worker pools span available cores |
-| Sampling | `20` samples/case/run, `500 ms` warm-up, `1500 ms` measurement window, `3` runs (`pub-1`..`pub-3` / `batch-pub-1`..`batch-pub-3`) |
-| Correctness gate | `verify_all()` verifies identical encoding across all `324` systematic basis vectors + `8` random payloads, identical nonzero-codeword recovery and per-frame iteration counts across all Wi-Fi BP competitors (`[3, 4, 2, 3]` OMS `i8`/`f32`, `[6, 5, 5, 5]` SPA flooding, `[3, 4, 3, 3]` SPA layered), `GF(256)` Lab-STICC convergence (`1` iteration, `8/8` checks), SC-LDPC window decode, GLDPC component-MAP decode, `GF(16)` PEG encode/decode, binary & `Mersenne31` erasure recovery, and `BinaryHarq` combine |
+| Sampling | `20` samples/case/run, `500 ms` warm-up, `1500 ms` measurement window, `3` interleaved runs per host |
+| Correctness gate | `verify_all()` verifies identical encoding across all `324` systematic basis vectors + `8` random payloads, identical nonzero-codeword recovery and per-frame iteration counts across all Wi-Fi BP competitors (`[3, 4, 2, 3]` OMS `i8`/`f32`, `[6, 5, 5, 5]` SPA flooding, `[3, 4, 3, 3]` SPA layered), `GF(256)` Lab-STICC convergence (`1` iteration, `8/8` checks), SC-LDPC window decode (`sigma = 0.40`), GLDPC component-MAP decode, `GF(16)` PEG encode/decode, binary & `Mersenne31` erasure recovery, and `BinaryHarq` combine |
 
 ### Permissive Competitors
 
@@ -41,14 +41,14 @@ Normative IEEE 802.11n `Z = 27, R = 1/2` code (`324` message bits, `648` codewor
 
 | Encoder | `ldpc` / Native (`µs/op`) | `ldpc` Scalar (`µs/op`) | Throughput (`Melem/s`) |
 | --- | ---: | ---: | ---: |
-| `ldpc` Systematic (`BinaryEncoder` on `H_P` info set) | 2.26 / 4.00 | 2.24 / 4.00 | 287 / 162 |
-| `ldpc` Default (Richardson–Urbanke on default info set) | 17.2 / 33.6 | 17.3 / 33.3 | 37.6 / 19.3 |
-| `syndrome` (`QcLdpcEncoder::encode`) | 2.30 / 5.24 | — | 282 / 124 |
-| `ldpc-toolbox` (`Encoder::encode`) | 3.00 / 6.77 | — | 216 / 95.7 |
+| `ldpc` Systematic (`BinaryEncoder` on `H_P` info set) | 0.286 / 0.575 | 0.287 / 0.576 | 2260 / 1130 |
+| `ldpc` Default (`BinaryEncoder` on default info set) | 0.286 / 0.576 | 0.284 / 0.575 | 2260 / 1120 |
+| `syndrome` (`QcLdpcEncoder::encode`) | 2.36 / 5.23 | — | 275 / 124 |
+| `ldpc-toolbox` (`Encoder::encode`) | 3.02 / 6.88 | — | 215 / 94.2 |
 
 Notes:
-- `ldpc` Default constructs the Richardson–Urbanke plan against the default `(0..324)` information set, which leaves a non-zero RU gap matrix on the trailing columns; `ldpc` Systematic first swaps into a full-rank dual-diagonal systematic layout (`systematic_code()`), reducing encoding to sparse parity accumulation and unit-bidiagonal back-substitution.
-- `syndrome` exploits fixed quasi-cyclic `Z = 27` structure directly, whereas `ldpc` Systematic operates over a general `BinaryCode` without special-casing `Z`.
+- `certify_binary` orders residual columns right-to-left during `BitPle` pivoting so the default information set preserves the leading systematic `(0..324)` coordinates and trailing dual-diagonal parity block.
+- `BinaryEncoder` detects dual-diagonal quasi-cyclic structure (`2 <= Z <= 64`) and dispatches to a safe bit-sliced `u64` circulant encoder (`QcDualDiagEncoder`) with single-shift reduced `p_0`, retaining the general Richardson–Urbanke encoder fallback for unstructured codes.
 
 ## Binary Wi-Fi 802.11n `(648, 324)` Decoding (`2,376` Edges)
 
@@ -56,20 +56,19 @@ Four deterministic high-SNR AWGN frames (`max_iterations = 15`, early terminatio
 
 | Workload | `ldpc` Native (`µs/op`) | `ldpc` Scalar (`µs/op`) | Competitor (`µs/op`) | `ldpc` (`Melem/s`) | Competitor (`Melem/s`) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `OMS` (`i8` Layered) vs `syndrome` | 23.1 / 41.6 | 22.9 / 41.7 | 39.4 / 72.0 | 103 / 57.1 | 60.3 / 33.0 |
-| `OMS` (`i8` Layered) vs `aff3ct` | 23.1 / 41.6 | 22.9 / 41.7 | 26.4 / 54.1 | 103 / 57.1 | 90.0 / 43.9 |
-| `OMS` (`f32` Layered) vs `syndrome` | 23.8 / 42.9 | 23.8 / 42.9 | 12.6 / 24.2 | 99.9 / 55.4 | 189 / 98.0 |
-| `OMS` (`f32` Layered) vs `aff3ct` | 23.8 / 42.9 | 23.8 / 42.9 | 18.9 / 34.8 | 99.9 / 55.4 | 126 / 68.2 |
-| `SPA` (`f32` Flooding) vs `ldpc-toolbox` | 133 / 258 | 132 / 257 | 165 / 375 | 17.8 / 9.20 | 14.4 / 6.33 |
-| `SPA` (`f32` Flooding) vs `aff3ct` | 133 / 258 | 132 / 257 | 150 / 357 | 17.8 / 9.20 | 15.8 / 6.66 |
-| `SPA` (`f32` Layered) vs `ldpc-toolbox` | 87.0 / 156 | 86.8 / 155 | 82.9 / 207 | 27.3 / 15.3 | 28.7 / 11.5 |
-| `SPA` (`f32` Layered) vs `aff3ct` | 87.0 / 156 | 86.8 / 155 | 90.3 / 220 | 27.3 / 15.3 | 26.3 / 10.8 |
+| `OMS` (`i8` Layered) vs `syndrome` | 8.46 / 16.8 | 36.0 / 51.1 | 39.0 / 68.9 | 281 / 142 | 60.9 / 34.5 |
+| `OMS` (`i8` Layered) vs `aff3ct` | 8.46 / 16.8 | 36.0 / 51.1 | 26.5 / 53.5 | 281 / 142 | 89.7 / 44.4 |
+| `OMS` (`f32` Layered) vs `syndrome` | 12.3 / 15.3 | 66.1 / 110 | 12.5 / 24.6 | 194 / 155 | 190 / 96.7 |
+| `OMS` (`f32` Layered) vs `aff3ct` | 12.3 / 15.3 | 66.1 / 110 | 18.7 / 35.2 | 194 / 155 | 127 / 67.5 |
+| `SPA` (`f32` Flooding) vs `ldpc-toolbox` | 133 / 258 | 133 / 260 | 164 / 373 | 17.9 / 9.22 | 14.5 / 6.37 |
+| `SPA` (`f32` Flooding) vs `aff3ct` | 133 / 258 | 133 / 260 | 150 / 357 | 17.9 / 9.22 | 15.9 / 6.66 |
+| `SPA` (`f32` Layered) vs `ldpc-toolbox` | 86.8 / 156 | 87.2 / 156 | 82.8 / 206 | 27.4 / 15.3 | 28.7 / 11.6 |
+| `SPA` (`f32` Layered) vs `aff3ct` | 86.8 / 156 | 87.2 / 156 | 90.0 / 219 | 27.4 / 15.3 | 26.4 / 10.9 |
 
 Notes:
-- Topology generality: `syndrome` is a quasi-cyclic decoder specialized to `Z = 27` contiguous lifting lanes, whereas `ldpc`, `ldpc-toolbox`, and the AFF3CT CSR loop decode arbitrary `TannerGraph` topologies.
+- Layered `MinSum` / `NormalizedMinSum` / `OffsetMinSum` on lane-disjoint quasi-cyclic graphs (`2 <= Z <= 64`) dispatches to a safe `Z`-lane striped kernel (`QcLayeredPlan`) composing `softmetric::ops::min_sum_extrinsic_striped` over typed `i8` / `i16` / `f32` slices with packed `u64` syndrome checks, falling back to `bp-engine` on infinite LLRs or unsupported rules/schedules.
+- `SPA` continues through `bp-engine` with `#![no_std]` pure-Rust `f64` check accumulation and transcendental series inside `#![forbid(unsafe_code)]`, whereas `aff3ct` and `ldpc-toolbox` accumulate in unchecked `f32` and use platform `libm` / `<cmath>`.
 - AFF3CT methodology: AFF3CT's SIMD `_inter` ONMS module rejects 8-bit fixed-point inputs, so the C++ bridge drives header-only `Update_rule_OMS<int8_t/float>` and `Update_rule_SPA<float>` directly in CSR flooding/layered loops matching AFF3CT's decoder loop structure (with `int16_t` posterior clamping to `[-127, 127]` for `int8_t`).
-- Arithmetic precision: `ldpc` (via `bp-engine` and `softmetric`) accumulates `f32` check nodes in widened `f64`, canonicalizes `-0.0` / `±Llr::MAX`, and computes `#![no_std]` pure-Rust `f64` transcendental series inside `#![forbid(unsafe_code)]`, whereas `aff3ct` and `ldpc-toolbox` accumulate in unchecked `f32` and use platform `libm` / `<cmath>`.
-- On check degrees `< 32` (`7`–`8` here), `bp-engine` keeps binary `OMS` on the branchless scalar loop, matching `SIMD_BACKEND=scalar`; `softmetric` SIMD check kernels activate at higher check degrees.
 
 ## Crate-Specific Self-Baselines (`SIMD` vs `SIMD_BACKEND=scalar`)
 
@@ -77,16 +76,20 @@ No direct permissive competitor found for spatially-coupled sliding-window LDPC 
 
 | Workload | Native (`µs/op`) | Scalar (`µs/op`) | Speedup vs Scalar | Native Throughput (`Melem/s`) |
 | --- | ---: | ---: | ---: | ---: |
-| `sc_window_binary` (`L = 12, Z = 8, n = 288, W = 5`, `5` iters) | 381 / 732 | 381 / 731 | 1.00x / 0.999x | 0.756 / 0.394 |
-| `gldpc_component_map` (`Hamming [7,4]`, `n = 56`, `5` iters) | 34.6 / 72.3 | 34.5 / 72.8 | 0.998x / 1.01x | 1.62 / 0.775 |
-| `qary_gf16_encode` (`GF(16)` PEG, `n = 64, k = 32`) | 2.97 / 6.25 | 2.94 / 6.25 | 0.993x / 1.00x | 21.6 / 10.2 |
-| `qary_gf16_decode_sp` (`GF(16)` `SumProduct`, `n = 64`, `5` iters) | 247 / 474 | 251 / 482 | 1.02x / 1.02x | 0.260 / 0.135 |
-| `qary_gf256_labsticc_sp` (`GF(256)` `16×8`, `32` edges, `5` iters) | 598 / 1040 | 625 / 1120 | 1.05x / 1.07x | 0.268 / 0.154 |
-| `erasure_recover_binary` (Wi-Fi `n = 648`, `162` erasures) | 7.58 / 13.9 | 7.50 / 13.7 | 0.990x / 0.986x | 85.5 / 46.6 |
-| `erasure_recover_m31` (`Mersenne31` `n = 128`, `48` erasures) | 3.02 / 7.50 | 2.73 / 6.42 | 0.903x / 0.857x | 42.4 / 17.1 |
-| `harq_combine_binary` (`BinaryHarq`, `960` TX LLRs, `2` IR rounds) | 7.38 / 12.8 | 7.59 / 12.7 | 1.03x / 0.997x | 130 / 75.2 |
+| `sc_window_binary` (`L = 12, Z = 8, n = 288, W = 5`, `5` iters) | 367 / 697 | 373 / 711 | 1.02x / 1.02x | 0.786 / 0.413 |
+| `gldpc_component_map` (`Hamming [7,4]`, `n = 56`, `5` iters) | 9.21 / 20.4 | 9.23 / 20.1 | 1.00x / 0.989x | 6.08 / 2.75 |
+| `qary_gf16_encode` (`GF(16)` PEG, `n = 64, k = 32`) | 2.94 / 6.25 | 2.94 / 6.24 | 0.999x / 1.00x | 21.8 / 10.2 |
+| `qary_gf16_decode_sp` (`GF(16)` `SumProduct`, `n = 64`, `5` iters) | 232 / 425 | 267 / 512 | 1.15x / 1.21x | 0.276 / 0.151 |
+| `qary_gf256_labsticc_sp` (`GF(256)` `16×8`, `32` edges, `5` iters) | 508 / 798 | 685 / 1180 | 1.35x / 1.48x | 0.315 / 0.201 |
+| `erasure_recover_binary` (Wi-Fi `n = 648`, `162` erasures) | 3.35 / 7.05 | 3.33 / 6.94 | 0.994x / 0.984x | 194 / 91.9 |
+| `erasure_recover_m31` (`Mersenne31` `n = 128`, `48` erasures) | 0.960 / 2.41 | 0.960 / 2.41 | 1.00x / 1.00x | 133 / 53.0 |
+| `harq_combine_binary` (`BinaryHarq`, `960` TX LLRs, `2` IR rounds) | 6.64 / 11.6 | 6.62 / 11.8 | 0.996x / 1.01x | 144 / 82.7 |
 
-In these compact block sizes, `GF(256)` `SumProduct` sees modest Walsh–Hadamard Transform SIMD gains, whereas short `128`-element `Mersenne31` dense row elimination executes faster on scalar loops (`0.903x / 0.857x`) due to small-vector setup overhead relative to `SIMD_BACKEND=scalar`.
+Notes:
+- `sc_window_binary` runs with `early_termination = false` to measure fixed `5`-iteration step cost; layered warm-start message carry-over across overlapping checks additionally reduces iteration counts when early termination is enabled.
+- `gldpc_component_map` executes exact probability-domain BCJR sweeps when `d <= 64 && total_abs_ell <= 200.0`, retaining the log-domain sweep as fallback.
+- `erasure_recover_binary` executes precompiled `gfm::hybrid::HybridPlan::solve_into` (and dynamic `BinaryErasureDecoder` uses a reusable flat degree-1 peeler plus bit-packed `gfm::bits` `BitPle::redecompose`).
+- `erasure_recover_m31` executes a compiled sparse-pivot scalar elimination plan (`ScalarElimPlan<F>`) for small weighted recovery systems (`<= 256` touching rows, `<= 128` unknowns, `<= 4,096` ops), eliminating 4-byte SIMD dispatch overhead and matching `SIMD_BACKEND=scalar` (`1.00x / 1.00x`). Larger systems fall back to `gfm::hybrid::HybridPlan<F>`.
 
 ## Frame-Axis Rayon Batch Scaling (`64` Wi-Fi Frames, `10` Fixed Iterations)
 
@@ -94,10 +97,10 @@ Batched `BinaryDecoder<i8>` (`OMS`, `Layered`, `early_termination = false`) deco
 
 | Mode | Threads | Latency (`ms/batch`) | Speedup vs `serial` | Throughput (`Melem/s`) |
 | --- | ---: | ---: | ---: | ---: |
-| `serial` | 1 | 3.62 / 5.52 | 1.00x / 1.00x | 420 / 276 |
-| `parallel` | 1 | 3.63 / 5.53 | 0.999x / 0.999x | 419 / 275 |
-| `parallel` | 2 | 1.98 / 2.85 | 1.83x / 1.94x | 768 / 533 |
-| `parallel` | 4 | 0.943 / 2.01 | 3.84x / 2.75x | 1610 / 757 |
-| `parallel` | 8 | 0.603 / 2.02 | 6.00x / 2.74x | 2520 / 755 |
+| `serial` | 1 | 3.61 / 6.05 | 1.00x / 1.00x | 421 / 251 |
+| `parallel` | 1 | 3.68 / 6.11 | 0.981x / 0.989x | 413 / 249 |
+| `parallel` | 2 | 1.98 / 3.17 | 1.82x / 1.91x | 767 / 479 |
+| `parallel` | 4 | 0.935 / 2.25 | 3.86x / 2.69x | 1630 / 675 |
+| `parallel` | 8 | 0.609 / 2.25 | 5.93x / 2.68x | 2500 / 675 |
 
-Golden Cove scales across `8` performance threads (`2520 Melem/s`), while Willow Cove (`4` physical cores / `8` hardware threads) saturates at `4` physical threads (`757 Melem/s`).
+Golden Cove scales across `8` performance threads (`2500 Melem/s`), while Willow Cove (`4` physical cores / `8` hardware threads) saturates at `4` physical threads (`675 Melem/s`).

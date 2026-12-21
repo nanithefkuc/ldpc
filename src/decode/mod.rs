@@ -4,6 +4,7 @@ mod batch;
 mod binary;
 mod outcome;
 mod qary;
+mod qc;
 
 #[cfg(feature = "parallel")]
 #[cfg_attr(docsrs, doc(cfg(feature = "parallel")))]

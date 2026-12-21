@@ -30,6 +30,7 @@ pub struct WeightedErasureWorkspace<F: FieldBuffer + 'static> {
     sym_buf: Vec<u8>,
     zero_rhs: Vec<u8>,
     residual_scratch: ResidualScratch<Weighted<F>>,
+    hybrid_values: Option<Matrix<F>>,
     hybrid_determined: Vec<bool>,
 }
 
@@ -102,6 +103,7 @@ impl<'c, F: FieldBuffer + 'static> WeightedErasureDecoder<'c, F> {
             sym_buf,
             zero_rhs,
             residual_scratch: ResidualScratch::new(),
+            hybrid_values: None,
             hybrid_determined: try_reserve_vec(n)?,
         })
     }
@@ -260,16 +262,27 @@ impl<'c, F: FieldBuffer + 'static> WeightedErasureDecoder<'c, F> {
             });
         }
 
-        let mut values =
-            Matrix::<F>::zeros(residual_unknowns, 1).map_err(Error::from_gfm_capacity)?;
+        let reuse_values = workspace
+            .hybrid_values
+            .as_ref()
+            .is_some_and(|m| m.rows() == residual_unknowns && m.cols() == 1);
+        if !reuse_values {
+            workspace.hybrid_values =
+                Some(Matrix::<F>::zeros(residual_unknowns, 1).map_err(Error::from_gfm_capacity)?);
+        }
+        let values = workspace
+            .hybrid_values
+            .as_mut()
+            .expect("hybrid_values initialized above");
         workspace.hybrid_determined.resize(residual_unknowns, false);
         workspace.hybrid_determined.fill(false);
 
         let mut hybrid = Hybrid::<F>::new(residual_unknowns, F::BYTES);
+        hybrid.reserve(residual_rows);
         hybrid.extend_equations(&view);
 
         let rank = hybrid
-            .solve_into(&mut values, &mut workspace.hybrid_determined)
+            .solve_into(values, &mut workspace.hybrid_determined)
             .map_err(|_| Error::InconsistentObservations)?;
 
         if rank < residual_unknowns {

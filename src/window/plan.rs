@@ -39,6 +39,8 @@ pub(crate) struct WindowStep {
     pub(crate) target_local_start: usize,
     pub(crate) target_local_end: usize,
     pub(crate) template_idx: usize,
+    pub(crate) first_global_check: u32,
+    pub(crate) global_check_count: u32,
     pub(crate) has_active_checks: bool,
 }
 
@@ -50,6 +52,7 @@ pub(crate) struct PlanMeta {
     section_variables: usize,
     mother_vars: usize,
     mother_active_checks: u32,
+    mother_edges: usize,
     max_window_vars: usize,
     max_window_edges: usize,
     max_window_check_degree: usize,
@@ -67,6 +70,11 @@ impl PlanMeta {
     #[inline]
     pub(crate) const fn mother_active_checks(&self) -> u32 {
         self.mother_active_checks
+    }
+
+    #[inline]
+    pub(crate) const fn mother_edges(&self) -> usize {
+        self.mother_edges
     }
 
     #[inline]
@@ -275,6 +283,7 @@ fn build_plan_core<C, G, H, B, E>(
     code: &SpatialCode<C>,
     width: usize,
     active_checks: usize,
+    mother_edges: usize,
     compute_hash: H,
     mut build_template: B,
     mut graph_eq: E,
@@ -310,10 +319,27 @@ where
         } else {
             t..geom.flush_check_sections
         };
+        let (first_global_check, global_check_count) = if check_sections.is_empty() {
+            (0u32, 0u32)
+        } else {
+            let start = code
+                .section_active_check_range(check_sections.start)
+                .expect("section in bounds")
+                .start;
+            let end = code
+                .section_active_check_range(check_sections.end - 1)
+                .expect("section in bounds")
+                .end;
+            (
+                u32::try_from(start).expect("active check fits u32"),
+                u32::try_from(end - start).expect("active check count fits u32"),
+            )
+        };
 
         let (template, metrics) =
             build_template(local_vars_u32, global_var_start, check_sections, local_vars)?;
         let has_active_checks = metrics.checks > 0;
+        debug_assert_eq!(global_check_count, metrics.checks);
         let template_idx = if let Some(idx) = templates
             .iter()
             .position(|existing| graph_eq(existing, &template))
@@ -338,6 +364,8 @@ where
             target_local_start,
             target_local_end,
             template_idx,
+            first_global_check,
+            global_check_count,
             has_active_checks,
         });
     }
@@ -349,6 +377,7 @@ where
         section_variables: geom.section_variables,
         mother_vars: geom.mother_vars,
         mother_active_checks: geom.mother_active_checks,
+        mother_edges,
         max_window_vars,
         max_window_edges,
         max_window_check_degree,
@@ -390,6 +419,7 @@ impl BinaryWindowPlan {
             code,
             width,
             code.inner().active_check_count(),
+            code.inner().edge_count(),
             hash_binary_spatial,
             |local_vars_u32, global_var_start, check_sections, local_vars| {
                 let global_var_end = global_var_start + local_vars;
@@ -568,6 +598,7 @@ impl<F: BinaryField> QaryWindowPlan<F> {
             code,
             width,
             code.inner().active_check_count(),
+            code.inner().edge_count(),
             hash_weighted_spatial,
             |local_vars_u32, global_var_start, check_sections, local_vars| {
                 let global_var_end = global_var_start + local_vars;

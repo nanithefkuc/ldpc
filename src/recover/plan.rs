@@ -9,7 +9,7 @@ use core::fmt;
 use fgf::{Elem, FieldBuffer, FieldElem};
 use fgraph::topology::TannerGraph;
 use gfm::dense::Matrix;
-use gfm::hybrid::Hybrid;
+use gfm::hybrid::{Hybrid, HybridPlan, HybridPlanScratch};
 use linear_code::code::Gf1;
 
 pub(crate) type BinaryCarrier =
@@ -51,9 +51,8 @@ fn validate_erased_alloc(op: &str, n: usize, erased: &[usize]) -> Result<Vec<boo
 }
 
 struct BinaryPlanInner {
-    hybrid: Hybrid<BinaryCarrier>,
     values: Matrix<BinaryCarrier>,
-    determined: Vec<bool>,
+    scratch: HybridPlanScratch<BinaryCarrier>,
     rhs_buf: Vec<u8>,
 }
 
@@ -91,10 +90,9 @@ pub struct BinaryRecoveryPlan<'c> {
     code: &'c BinaryCode,
     unknowns: Box<[usize]>,
     survivor_checks: Box<[u32]>,
-    touching_unknown_offsets: Box<[usize]>,
-    touching_unknown_ords: Box<[u32]>,
     touching_survivor_offsets: Box<[usize]>,
     touching_survivor_vars: Box<[u32]>,
+    compiled: Option<Arc<HybridPlan<BinaryCarrier>>>,
     identity: Arc<()>,
 }
 
@@ -143,10 +141,9 @@ impl<'c> BinaryRecoveryPlan<'c> {
                 code,
                 unknowns: Box::new([]),
                 survivor_checks: Box::new([]),
-                touching_unknown_offsets: Box::new([0]),
-                touching_unknown_ords: Box::new([]),
                 touching_survivor_offsets: Box::new([0]),
                 touching_survivor_vars: Box::new([]),
+                compiled: None,
                 identity,
             });
         }
@@ -192,22 +189,18 @@ impl<'c> BinaryRecoveryPlan<'c> {
             });
         }
 
-        let mut probe_values =
-            Matrix::<BinaryCarrier>::zeros(u_len, 1).map_err(Error::from_gfm_capacity)?;
-        let mut probe_determined = alloc_vec_filled(u_len, false)?;
         let mut probe = Hybrid::<BinaryCarrier>::new(u_len, 1);
+        probe.reserve(touching_count);
         for row in 0..touching_count {
             let start = unk_offsets[row];
             let end = unk_offsets[row + 1];
             probe.push_binary_row(&unk_ords[start..end], &[0u8]);
         }
-        let rank = probe
-            .solve_into(&mut probe_values, &mut probe_determined)
-            .expect("zero-RHS erasure system is always consistent");
-        if rank < u_len {
+        let compiled = probe.compile_plan();
+        if compiled.rank() < u_len {
             return Err(Error::Underdetermined {
                 unknowns: u_len,
-                rank,
+                rank: compiled.rank(),
             });
         }
 
@@ -215,10 +208,9 @@ impl<'c> BinaryRecoveryPlan<'c> {
             code,
             unknowns: unknowns.into_boxed_slice(),
             survivor_checks: survivor_checks.into_boxed_slice(),
-            touching_unknown_offsets: unk_offsets.into_boxed_slice(),
-            touching_unknown_ords: unk_ords.into_boxed_slice(),
             touching_survivor_offsets: surv_offsets.into_boxed_slice(),
             touching_survivor_vars: surv_vars.into_boxed_slice(),
+            compiled: Some(Arc::new(compiled)),
             identity,
         })
     }
@@ -239,14 +231,7 @@ impl<'c> BinaryRecoveryPlan<'c> {
 
     #[inline]
     fn touching_count(&self) -> usize {
-        self.touching_unknown_offsets.len() - 1
-    }
-
-    #[inline]
-    fn touching_unknown_row(&self, row: usize) -> &[u32] {
-        let start = self.touching_unknown_offsets[row];
-        let end = self.touching_unknown_offsets[row + 1];
-        &self.touching_unknown_ords[start..end]
+        self.touching_survivor_offsets.len() - 1
     }
 
     #[inline]
@@ -269,28 +254,23 @@ impl<'c> BinaryRecoveryPlan<'c> {
     pub fn workspace(&self) -> Result<BinaryRecoveryWorkspace, Error> {
         let n = self.code.variable_count();
         let staged = alloc_vec_filled(n, Elem::<Gf1>::ZERO)?;
-        let inner = if self.unknowns.is_empty() {
-            None
-        } else {
+        let inner = if let Some(compiled) = &self.compiled {
             let u_len = self.unknowns.len();
             let mut values =
                 Matrix::<BinaryCarrier>::zeros(u_len, 1).map_err(Error::from_gfm_capacity)?;
-            let mut determined = alloc_vec_filled(u_len, false)?;
-            let rhs_buf = alloc_vec_filled(1, 0u8)?;
-            let mut hybrid = Hybrid::<BinaryCarrier>::new(u_len, 1);
-            for row in 0..self.touching_count() {
-                hybrid.push_binary_row(self.touching_unknown_row(row), &rhs_buf);
-            }
-            let rank = hybrid
-                .solve_into(&mut values, &mut determined)
+            let mut scratch = HybridPlanScratch::new();
+            let rhs_buf = alloc_vec_filled(self.touching_count(), 0u8)?;
+            let rank = compiled
+                .solve_into(&rhs_buf, 1, &mut values, &mut scratch)
                 .expect("zero-RHS full-rank erasure system is consistent");
             debug_assert_eq!(rank, u_len);
             Some(BinaryPlanInner {
-                hybrid,
                 values,
-                determined,
+                scratch,
                 rhs_buf,
             })
+        } else {
+            None
         };
 
         Ok(BinaryRecoveryWorkspace {
@@ -360,18 +340,20 @@ impl<'c> BinaryRecoveryPlan<'c> {
         }
 
         let touching = self.touching_count();
-        for row in 0..touching {
+        for (row, dst) in inner.rhs_buf.iter_mut().enumerate() {
             let mut acc = false;
             for &var in self.touching_survivor_row(row) {
                 acc ^= !received[var as usize].is_zero();
             }
-            inner.rhs_buf[0] = u8::from(acc);
-            inner.hybrid.replace_rhs(row, &inner.rhs_buf);
+            *dst = u8::from(acc);
         }
 
-        let rank = inner
-            .hybrid
-            .resolve_into(&mut inner.values, &mut inner.determined)
+        let compiled = self
+            .compiled
+            .as_ref()
+            .expect("inner present implies compiled plan present");
+        let rank = compiled
+            .solve_into(&inner.rhs_buf, 1, &mut inner.values, &mut inner.scratch)
             .map_err(|_| Error::InconsistentObservations)?;
         debug_assert_eq!(rank, self.unknowns.len());
 
@@ -403,11 +385,187 @@ impl<'c> BinaryRecoveryPlan<'c> {
     }
 }
 
-struct WeightedPlanInner<F: FieldBuffer + 'static> {
-    hybrid: Hybrid<F>,
+const SCALAR_ELIM_MAX_ROWS: usize = 256;
+const SCALAR_ELIM_MAX_COLS: usize = 128;
+const SCALAR_ELIM_MAX_OPS: usize = 4096;
+
+#[derive(Clone, Copy)]
+enum ScalarElimOp<F: FieldBuffer + 'static> {
+    Scale { dst: u16, inv: Elem<F> },
+    Axpy { dst: u16, src: u16, factor: Elem<F> },
+}
+
+struct ScalarElimPlan<F: FieldBuffer + 'static> {
+    ops: Box<[ScalarElimOp<F>]>,
+    pivot_row_for_col: Box<[u16]>,
+    zero_check_rows: Box<[u16]>,
+}
+
+impl<F: FieldBuffer + 'static> ScalarElimPlan<F> {
+    fn compile(
+        rows: usize,
+        cols: usize,
+        unk_offsets: &[usize],
+        unk_ords: &[u32],
+        unk_weights: &[Elem<F>],
+    ) -> Result<Option<Self>, Error> {
+        if rows == 0 || cols == 0 || rows > SCALAR_ELIM_MAX_ROWS || cols > SCALAR_ELIM_MAX_COLS {
+            return Ok(None);
+        }
+        let mut a = alloc_vec_filled(rows * cols, Elem::<F>::ZERO)?;
+        for r in 0..rows {
+            let start = unk_offsets[r];
+            let end = unk_offsets[r + 1];
+            for (&ord, &w) in unk_ords[start..end].iter().zip(&unk_weights[start..end]) {
+                let idx = r * cols + ord as usize;
+                a[idx] = a[idx].add(w);
+            }
+        }
+        let mut row_used = alloc_vec_filled(rows, false)?;
+        let mut col_done = alloc_vec_filled(cols, false)?;
+        let mut pivot_row_for_col = alloc_vec_filled(cols, u16::MAX)?;
+        let mut ops = Vec::<ScalarElimOp<F>>::new();
+        let mut active_cols = Vec::<usize>::new();
+
+        for _ in 0..cols {
+            // Prefer the sparsest unused row (degree-1 peeling first) to minimize op count.
+            let mut best: Option<(usize, usize, usize)> = None;
+            for (r, &used) in row_used.iter().enumerate() {
+                if used {
+                    continue;
+                }
+                let row_slice = &a[r * cols..(r + 1) * cols];
+                let mut nnz = 0usize;
+                let mut first_col = 0usize;
+                for (c, &done) in col_done.iter().enumerate() {
+                    if !done && !row_slice[c].is_zero() {
+                        if nnz == 0 {
+                            first_col = c;
+                        }
+                        nnz += 1;
+                    }
+                }
+                if nnz > 0 && best.is_none_or(|(_, _, b_nnz)| nnz < b_nnz) {
+                    best = Some((r, first_col, nnz));
+                    if nnz == 1 {
+                        break;
+                    }
+                }
+            }
+            let Some((p, pc, _)) = best else {
+                return Ok(None);
+            };
+            row_used[p] = true;
+            col_done[pc] = true;
+            let p_u16 = u16::try_from(p).expect("rows <= SCALAR_ELIM_MAX_ROWS fits u16");
+            pivot_row_for_col[pc] = p_u16;
+
+            let piv = a[p * cols + pc];
+            if !piv.is_one() {
+                let inv = piv.inv();
+                for c in 0..cols {
+                    let v = a[p * cols + c];
+                    if !v.is_zero() {
+                        a[p * cols + c] = v.mul(inv);
+                    }
+                }
+                ops.push(ScalarElimOp::Scale { dst: p_u16, inv });
+                if ops.len() > SCALAR_ELIM_MAX_OPS {
+                    return Ok(None);
+                }
+            }
+
+            active_cols.clear();
+            for c in 0..cols {
+                if !a[p * cols + c].is_zero() {
+                    active_cols.push(c);
+                }
+            }
+            for r in 0..rows {
+                if r == p {
+                    continue;
+                }
+                let coeff = a[r * cols + pc];
+                if coeff.is_zero() {
+                    continue;
+                }
+                let factor = coeff.neg();
+                for &c in &active_cols {
+                    let pv = a[p * cols + c];
+                    a[r * cols + c] = a[r * cols + c].add(factor.mul(pv));
+                }
+                ops.push(ScalarElimOp::Axpy {
+                    dst: u16::try_from(r).expect("rows <= SCALAR_ELIM_MAX_ROWS fits u16"),
+                    src: p_u16,
+                    factor,
+                });
+                if ops.len() > SCALAR_ELIM_MAX_OPS {
+                    return Ok(None);
+                }
+            }
+        }
+
+        let mut zero_check_rows = Vec::new();
+        for (r, &used) in row_used.iter().enumerate() {
+            if !used {
+                zero_check_rows
+                    .push(u16::try_from(r).expect("rows <= SCALAR_ELIM_MAX_ROWS fits u16"));
+            }
+        }
+        Ok(Some(Self {
+            ops: ops.into_boxed_slice(),
+            pivot_row_for_col: pivot_row_for_col.into_boxed_slice(),
+            zero_check_rows: zero_check_rows.into_boxed_slice(),
+        }))
+    }
+
+    #[inline]
+    fn execute(&self, rhs: &mut [Elem<F>]) -> Result<(), Error> {
+        for &op in &self.ops {
+            match op {
+                ScalarElimOp::Scale { dst, inv } => {
+                    let d = dst as usize;
+                    rhs[d] = rhs[d].mul(inv);
+                }
+                ScalarElimOp::Axpy { dst, src, factor } => {
+                    let s = rhs[src as usize];
+                    let d = dst as usize;
+                    rhs[d] = rhs[d].add(factor.mul(s));
+                }
+            }
+        }
+        for &r in &self.zero_check_rows {
+            if !rhs[r as usize].is_zero() {
+                return Err(Error::InconsistentObservations);
+            }
+        }
+        Ok(())
+    }
+}
+
+enum WeightedCompiledPlan<F: FieldBuffer + 'static> {
+    Scalar(Arc<ScalarElimPlan<F>>),
+    Hybrid(Arc<HybridPlan<F>>),
+}
+
+impl<F: FieldBuffer + 'static> Clone for WeightedCompiledPlan<F> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Scalar(p) => Self::Scalar(Arc::clone(p)),
+            Self::Hybrid(p) => Self::Hybrid(Arc::clone(p)),
+        }
+    }
+}
+
+struct WeightedHybridInner<F: FieldBuffer + 'static> {
     values: Matrix<F>,
-    determined: Vec<bool>,
+    scratch: HybridPlanScratch<F>,
     rhs_buf: Vec<u8>,
+}
+
+enum WeightedPlanInner<F: FieldBuffer + 'static> {
+    Scalar { rhs_elems: Box<[Elem<F>]> },
+    Hybrid(Box<WeightedHybridInner<F>>),
 }
 
 /// Pre-warmed reusable workspace for [`WeightedRecoveryPlan`].
@@ -429,7 +587,10 @@ impl<F: FieldBuffer + 'static> fmt::Debug for WeightedRecoveryWorkspace<F> {
             .field("code_len", &self.staged.len())
             .field(
                 "unknowns",
-                &self.inner.as_ref().map_or(0, |i| i.values.rows()),
+                &self.inner.as_ref().map_or(0, |i| match i {
+                    WeightedPlanInner::Scalar { rhs_elems } => rhs_elems.len(),
+                    WeightedPlanInner::Hybrid(h) => h.values.rows(),
+                }),
             )
             .finish_non_exhaustive()
     }
@@ -444,12 +605,10 @@ pub struct WeightedRecoveryPlan<'c, F: FieldBuffer + 'static> {
     code: &'c WeightedCode<F>,
     unknowns: Box<[usize]>,
     survivor_checks: Box<[u32]>,
-    touching_unknown_offsets: Box<[usize]>,
-    touching_unknown_ords: Box<[u32]>,
-    touching_unknown_weights: Box<[Elem<F>]>,
     touching_survivor_offsets: Box<[usize]>,
     touching_survivor_vars: Box<[u32]>,
     touching_survivor_weights: Box<[Elem<F>]>,
+    compiled: Option<WeightedCompiledPlan<F>>,
     identity: Arc<()>,
 }
 
@@ -459,12 +618,10 @@ impl<F: FieldBuffer + 'static> Clone for WeightedRecoveryPlan<'_, F> {
             code: self.code,
             unknowns: self.unknowns.clone(),
             survivor_checks: self.survivor_checks.clone(),
-            touching_unknown_offsets: self.touching_unknown_offsets.clone(),
-            touching_unknown_ords: self.touching_unknown_ords.clone(),
-            touching_unknown_weights: self.touching_unknown_weights.clone(),
             touching_survivor_offsets: self.touching_survivor_offsets.clone(),
             touching_survivor_vars: self.touching_survivor_vars.clone(),
             touching_survivor_weights: self.touching_survivor_weights.clone(),
+            compiled: self.compiled.clone(),
             identity: Arc::clone(&self.identity),
         }
     }
@@ -516,12 +673,10 @@ impl<'c, F: FieldBuffer + 'static> WeightedRecoveryPlan<'c, F> {
                 code,
                 unknowns: Box::new([]),
                 survivor_checks: Box::new([]),
-                touching_unknown_offsets: Box::new([0]),
-                touching_unknown_ords: Box::new([]),
-                touching_unknown_weights: Box::new([]),
                 touching_survivor_offsets: Box::new([0]),
                 touching_survivor_vars: Box::new([]),
                 touching_survivor_weights: Box::new([]),
+                compiled: None,
                 identity,
             });
         }
@@ -574,36 +729,39 @@ impl<'c, F: FieldBuffer + 'static> WeightedRecoveryPlan<'c, F> {
             });
         }
 
-        let mut probe_values = Matrix::<F>::zeros(u_len, 1).map_err(Error::from_gfm_capacity)?;
-        let mut probe_determined = alloc_vec_filled(u_len, false)?;
         let mut zero_rhs = alloc_vec_filled(F::BYTES, 0u8)?;
         F::encode(&mut zero_rhs, Elem::<F>::ZERO);
         let mut probe = Hybrid::<F>::new(u_len, F::BYTES);
+        probe.reserve(touching_count);
         for row in 0..touching_count {
             let start = unk_offsets[row];
             let end = unk_offsets[row + 1];
             probe.push_field_row(&unk_ords[start..end], &unk_weights[start..end], &zero_rhs);
         }
-        let rank = probe
-            .solve_into(&mut probe_values, &mut probe_determined)
-            .expect("zero-RHS erasure system is always consistent");
-        if rank < u_len {
+        let compiled = probe.compile_plan();
+        if compiled.rank() < u_len {
             return Err(Error::Underdetermined {
                 unknowns: u_len,
-                rank,
+                rank: compiled.rank(),
             });
         }
+
+        let compiled_plan = if let Some(scalar) =
+            ScalarElimPlan::compile(touching_count, u_len, &unk_offsets, &unk_ords, &unk_weights)?
+        {
+            WeightedCompiledPlan::Scalar(Arc::new(scalar))
+        } else {
+            WeightedCompiledPlan::Hybrid(Arc::new(compiled))
+        };
 
         Ok(Self {
             code,
             unknowns: unknowns.into_boxed_slice(),
             survivor_checks: survivor_checks.into_boxed_slice(),
-            touching_unknown_offsets: unk_offsets.into_boxed_slice(),
-            touching_unknown_ords: unk_ords.into_boxed_slice(),
-            touching_unknown_weights: unk_weights.into_boxed_slice(),
             touching_survivor_offsets: surv_offsets.into_boxed_slice(),
             touching_survivor_vars: surv_vars.into_boxed_slice(),
             touching_survivor_weights: surv_weights.into_boxed_slice(),
+            compiled: Some(compiled_plan),
             identity,
         })
     }
@@ -624,17 +782,7 @@ impl<'c, F: FieldBuffer + 'static> WeightedRecoveryPlan<'c, F> {
 
     #[inline]
     fn touching_count(&self) -> usize {
-        self.touching_unknown_offsets.len() - 1
-    }
-
-    #[inline]
-    fn touching_unknown_row(&self, row: usize) -> (&[u32], &[Elem<F>]) {
-        let start = self.touching_unknown_offsets[row];
-        let end = self.touching_unknown_offsets[row + 1];
-        (
-            &self.touching_unknown_ords[start..end],
-            &self.touching_unknown_weights[start..end],
-        )
+        self.touching_survivor_offsets.len() - 1
     }
 
     #[inline]
@@ -660,29 +808,34 @@ impl<'c, F: FieldBuffer + 'static> WeightedRecoveryPlan<'c, F> {
     pub fn workspace(&self) -> Result<WeightedRecoveryWorkspace<F>, Error> {
         let n = self.code.variable_count();
         let staged = alloc_vec_filled(n, Elem::<F>::ZERO)?;
-        let inner = if self.unknowns.is_empty() {
-            None
-        } else {
-            let u_len = self.unknowns.len();
-            let mut values = Matrix::<F>::zeros(u_len, 1).map_err(Error::from_gfm_capacity)?;
-            let mut determined = alloc_vec_filled(u_len, false)?;
-            let mut rhs_buf = alloc_vec_filled(F::BYTES, 0u8)?;
-            F::encode(&mut rhs_buf, Elem::<F>::ZERO);
-            let mut hybrid = Hybrid::<F>::new(u_len, F::BYTES);
-            for row in 0..self.touching_count() {
-                let (ords, ws) = self.touching_unknown_row(row);
-                hybrid.push_field_row(ords, ws, &rhs_buf);
+        let inner = match &self.compiled {
+            Some(WeightedCompiledPlan::Scalar(_)) => Some(WeightedPlanInner::Scalar {
+                rhs_elems: alloc_vec_filled(self.touching_count(), Elem::<F>::ZERO)?
+                    .into_boxed_slice(),
+            }),
+            Some(WeightedCompiledPlan::Hybrid(compiled)) => {
+                let u_len = self.unknowns.len();
+                let mut values = Matrix::<F>::zeros(u_len, 1).map_err(Error::from_gfm_capacity)?;
+                let mut scratch = HybridPlanScratch::new();
+                let rhs_bytes =
+                    self.touching_count()
+                        .checked_mul(F::BYTES)
+                        .ok_or(Error::Capacity {
+                            rows: self.touching_count(),
+                            cols: F::BYTES,
+                        })?;
+                let rhs_buf = alloc_vec_filled(rhs_bytes, 0u8)?;
+                let rank = compiled
+                    .solve_into(&rhs_buf, F::BYTES, &mut values, &mut scratch)
+                    .expect("zero-RHS full-rank erasure system is consistent");
+                debug_assert_eq!(rank, u_len);
+                Some(WeightedPlanInner::Hybrid(Box::new(WeightedHybridInner {
+                    values,
+                    scratch,
+                    rhs_buf,
+                })))
             }
-            let rank = hybrid
-                .solve_into(&mut values, &mut determined)
-                .expect("zero-RHS full-rank erasure system is consistent");
-            debug_assert_eq!(rank, u_len);
-            Some(WeightedPlanInner {
-                hybrid,
-                values,
-                determined,
-                rhs_buf,
-            })
+            None => None,
         };
 
         Ok(WeightedRecoveryWorkspace {
@@ -752,32 +905,54 @@ impl<'c, F: FieldBuffer + 'static> WeightedRecoveryPlan<'c, F> {
         }
 
         let touching = self.touching_count();
-        for row in 0..touching {
-            let (vars, ws) = self.touching_survivor_row(row);
-            let mut acc = Elem::<F>::ZERO;
-            for (&var, &w) in vars.iter().zip(ws) {
-                let sym = received[var as usize];
-                if !sym.is_zero() {
-                    acc = acc.add(w.mul(sym));
+        match (self.compiled.as_ref(), inner) {
+            (
+                Some(WeightedCompiledPlan::Scalar(scalar)),
+                WeightedPlanInner::Scalar { rhs_elems },
+            ) => {
+                for (row, dst) in rhs_elems.iter_mut().enumerate() {
+                    let (vars, ws) = self.touching_survivor_row(row);
+                    let mut acc = Elem::<F>::ZERO;
+                    for (&var, &w) in vars.iter().zip(ws) {
+                        let sym = received[var as usize];
+                        if !sym.is_zero() {
+                            acc = acc.add(w.mul(sym));
+                        }
+                    }
+                    *dst = acc.neg();
+                }
+                scalar.execute(rhs_elems)?;
+                workspace.staged.copy_from_slice(received);
+                for (&coord, &piv_row) in self.unknowns.iter().zip(&scalar.pivot_row_for_col) {
+                    workspace.staged[coord] = rhs_elems[piv_row as usize];
+                }
+                debug_assert!(wgraph.is_codeword_scalar(&workspace.staged));
+            }
+            (Some(WeightedCompiledPlan::Hybrid(compiled)), WeightedPlanInner::Hybrid(h)) => {
+                for (row, dst) in h.rhs_buf.chunks_exact_mut(F::BYTES).enumerate() {
+                    let (vars, ws) = self.touching_survivor_row(row);
+                    let mut acc = Elem::<F>::ZERO;
+                    for (&var, &w) in vars.iter().zip(ws) {
+                        let sym = received[var as usize];
+                        if !sym.is_zero() {
+                            acc = acc.add(w.mul(sym));
+                        }
+                    }
+                    F::encode(dst, acc.neg());
+                }
+                let rank = compiled
+                    .solve_into(&h.rhs_buf, F::BYTES, &mut h.values, &mut h.scratch)
+                    .map_err(|_| Error::InconsistentObservations)?;
+                debug_assert_eq!(rank, self.unknowns.len());
+                workspace.staged.copy_from_slice(received);
+                for (ord, &coord) in self.unknowns.iter().enumerate() {
+                    workspace.staged[coord] = F::decode(h.values.row(ord));
+                }
+                if !wgraph.is_codeword_scalar(&workspace.staged) {
+                    return Err(Error::InconsistentObservations);
                 }
             }
-            F::encode(&mut inner.rhs_buf, acc.neg());
-            inner.hybrid.replace_rhs(row, &inner.rhs_buf);
-        }
-
-        let rank = inner
-            .hybrid
-            .resolve_into(&mut inner.values, &mut inner.determined)
-            .map_err(|_| Error::InconsistentObservations)?;
-        debug_assert_eq!(rank, self.unknowns.len());
-
-        workspace.staged.copy_from_slice(received);
-        for (ord, &coord) in self.unknowns.iter().enumerate() {
-            workspace.staged[coord] = F::decode(inner.values.row(ord));
-        }
-
-        if !wgraph.is_codeword_scalar(&workspace.staged) {
-            return Err(Error::InconsistentObservations);
+            _ => unreachable!("workspace plan variant matches compiled plan"),
         }
 
         out.copy_from_slice(&workspace.staged);
@@ -1014,5 +1189,39 @@ mod tests {
         let mut ws2 = p2.workspace().unwrap();
         let mut out = [Elem::<Gf1>::ZERO; 2];
         let _ = p1.recover_into(&[Elem::<Gf1>::ZERO; 2], &mut out, &mut ws2);
+    }
+
+    #[test]
+    fn weighted_m31_plan_large_unknowns_uses_hybrid_fallback() {
+        let u = SCALAR_ELIM_MAX_COLS + 1;
+        let n = 2 * u;
+        let mut h = Matrix::<Mersenne31>::zeros(u, n).unwrap();
+        for i in 0..u {
+            h.set(i, i, m31(1));
+            h.set(i, u + i, m31(1));
+        }
+        let code = WeightedCode::from_parity_check(&h).unwrap();
+        let erased: Vec<usize> = (0..u).collect();
+        let plan = WeightedRecoveryPlan::new(&code, &erased).unwrap();
+        assert!(matches!(
+            plan.compiled,
+            Some(WeightedCompiledPlan::Hybrid(_))
+        ));
+        let mut ws = plan.workspace().unwrap();
+        let mut cw = alloc_vec_filled(n, m31(0)).unwrap();
+        for i in 0..u {
+            let v = m31((i as u32) + 3);
+            cw[i] = v;
+            cw[u + i] = v.neg();
+        }
+        let mut rx = cw.clone();
+        for slot in &mut rx[..u] {
+            *slot = m31(0);
+        }
+        let mut out = alloc_vec_filled(n, m31(0)).unwrap();
+        let rep = plan.recover_into(&rx, &mut out, &mut ws).unwrap();
+        assert_eq!(rep.erased_count, u);
+        assert_eq!(out, cw);
+        assert!(!format!("{ws:?}").is_empty());
     }
 }

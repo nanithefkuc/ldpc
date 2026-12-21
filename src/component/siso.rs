@@ -515,7 +515,12 @@ fn logaddexp(a: f64, b: f64) -> f64 {
         a
     } else {
         let m = a.max(b);
-        m + (-(a - b).abs()).exp().ln_1p()
+        let diff = (a - b).abs();
+        if diff > 37.0 {
+            m
+        } else {
+            m + (-diff).exp().ln_1p()
+        }
     }
 }
 
@@ -539,45 +544,150 @@ struct ComponentAdapter<'a, 'w, 'g> {
     scratch: &'a RefCell<&'w mut TrellisScratch>,
 }
 
-impl<L: Llr> CheckNode<L> for ComponentAdapter<'_, '_, '_> {
-    fn update(&self, inbox: &mut [L]) {
-        if self.infeasible.get().is_some() {
-            return;
-        }
+impl ComponentAdapter<'_, '_, '_> {
+    fn update_prob_domain<L: Llr>(
+        &self,
+        inbox: &mut [L],
+        col_masks: &[u32],
+        states: usize,
+        scale: f64,
+        scratch: &mut TrellisScratch,
+    ) {
         let d = inbox.len();
-        let table = self.tables[d]
-            .as_ref()
-            .expect("super-graph degree must match a registered component table");
-        if table.rank == 0 {
+        let p0 = &mut scratch.w0[..d];
+        let p1 = &mut scratch.w1[..d];
+        let alpha = &mut scratch.alpha[..d * states];
+        let bound = f64::from(L::MAX.to_f32());
+
+        // Forward sweep: alpha[i] holds state likelihoods before edge `i`.
+        // Step 0 starts from state 0 with probability 1.0.
+        let alpha0 = &mut alpha[..states];
+        alpha0[0] = 1.0;
+        alpha0[1..states].fill(0.0);
+
+        let mut final_zero = 0.0f64;
+        for (i, &mask_u32) in col_masks.iter().enumerate() {
+            let mask = mask_u32 as usize;
+            let w0 = p0[i];
+            let w1 = p1[i];
+            if i + 1 == d {
+                let prev = &alpha[i * states..(i + 1) * states];
+                final_zero = prev[0] * w0 + prev[mask] * w1;
+            } else if i == 0 {
+                let (_, after) = alpha.split_at_mut(states);
+                let next = &mut after[..states];
+                next.fill(0.0);
+                next[0] = w0;
+                next[mask] += w1;
+            } else {
+                let (before, after) = alpha.split_at_mut((i + 1) * states);
+                let prev = &before[i * states..];
+                let next = &mut after[..states];
+                let mut row_max = 0.0f64;
+                for (s, next_s) in next.iter_mut().enumerate() {
+                    let v = prev[s] * w0 + prev[s ^ mask] * w1;
+                    *next_s = v;
+                    if v > row_max {
+                        row_max = v;
+                    }
+                }
+                if row_max == 0.0 {
+                    self.infeasible.set(Some(d));
+                    inbox.fill(L::default());
+                    return;
+                }
+                if row_max > 1e100 || row_max < 1e-100 {
+                    let inv = 1.0 / row_max;
+                    for next_s in next.iter_mut() {
+                        *next_s *= inv;
+                    }
+                }
+            }
+        }
+
+        if final_zero == 0.0 {
+            self.infeasible.set(Some(d));
             inbox.fill(L::default());
             return;
         }
 
-        let states = 1usize << table.rank;
-        let mut scratch_ref = self.scratch.borrow_mut();
-        let scratch: &mut TrellisScratch = *scratch_ref;
-        let scale = f64::from(self.scale);
+        // Backward sweep over i = d-1 .. 0.
+        let mut beta_cur = &mut scratch.beta_cur[..states];
+        let mut beta_next = &mut scratch.beta_next[..states];
+        for i in (0..d).rev() {
+            let mask = col_masks[i] as usize;
+            let alpha_row = &alpha[i * states..(i + 1) * states];
 
-        for (i, &raw) in inbox.iter().enumerate() {
-            let c = raw.canonicalize();
-            if c == L::INFINITY {
-                scratch.w0[i] = 0.0;
-                scratch.w1[i] = f64::NEG_INFINITY;
-            } else if c == L::INFINITY.neg_sat() {
-                scratch.w0[i] = f64::NEG_INFINITY;
-                scratch.w1[i] = 0.0;
+            let (sum0, sum1) = if i + 1 == d {
+                (alpha_row[0], alpha_row[mask])
             } else {
-                let ell = f64::from(c.to_f32()) / scale;
-                scratch.w0[i] = 0.0f64.min(ell);
-                scratch.w1[i] = 0.0f64.min(-ell);
+                let mut s0 = 0.0f64;
+                let mut s1 = 0.0f64;
+                for (s, &a) in alpha_row.iter().enumerate() {
+                    s0 += a * beta_next[s];
+                    s1 += a * beta_next[s ^ mask];
+                }
+                (s0, s1)
+            };
+
+            inbox[i] = match (sum0 > 0.0, sum1 > 0.0) {
+                (false, false) => {
+                    self.infeasible.set(Some(d));
+                    inbox.fill(L::default());
+                    return;
+                }
+                (true, false) => L::INFINITY,
+                (false, true) => L::INFINITY.neg_sat(),
+                (true, true) => {
+                    let ext = ((sum0 / sum1).ln() * scale).clamp(-bound, bound);
+                    #[allow(clippy::cast_possible_truncation)]
+                    let ext_f32 = ext as f32;
+                    L::from_f32(ext_f32).canonicalize()
+                }
+            };
+
+            if i > 0 {
+                let w0 = p0[i];
+                let w1 = p1[i];
+                if i + 1 == d {
+                    beta_cur.fill(0.0);
+                    beta_cur[0] = w0;
+                    beta_cur[mask] += w1;
+                } else {
+                    let mut row_max = 0.0f64;
+                    for (s, bc) in beta_cur.iter_mut().enumerate() {
+                        let v = beta_next[s] * w0 + beta_next[s ^ mask] * w1;
+                        *bc = v;
+                        if v > row_max {
+                            row_max = v;
+                        }
+                    }
+                    if row_max > 1e100 || row_max < 1e-100 {
+                        let inv = 1.0 / row_max;
+                        for bc in beta_cur.iter_mut() {
+                            *bc *= inv;
+                        }
+                    }
+                }
+                core::mem::swap(&mut beta_cur, &mut beta_next);
             }
         }
+    }
 
+    fn update_log_domain<L: Llr>(
+        &self,
+        inbox: &mut [L],
+        col_masks: &[u32],
+        states: usize,
+        scale: f64,
+        scratch: &mut TrellisScratch,
+    ) {
+        let d = inbox.len();
         let alpha = &mut scratch.alpha[..(d + 1) * states];
         alpha[0] = 0.0;
         alpha[1..states].fill(f64::NEG_INFINITY);
 
-        for (i, &mask_u32) in table.col_masks.iter().enumerate() {
+        for (i, &mask_u32) in col_masks.iter().enumerate() {
             let mask = mask_u32 as usize;
             let w0 = scratch.w0[i];
             let w1 = scratch.w1[i];
@@ -590,7 +700,7 @@ impl<L: Llr> CheckNode<L> for ComponentAdapter<'_, '_, '_> {
                 *next_s = v;
                 row_max = row_max.max(v);
             }
-            if row_max.is_finite() {
+            if row_max.is_finite() && !(-32.0..=32.0).contains(&row_max) {
                 for next_s in next.iter_mut() {
                     if next_s.is_finite() {
                         *next_s -= row_max;
@@ -613,7 +723,7 @@ impl<L: Llr> CheckNode<L> for ComponentAdapter<'_, '_, '_> {
         let bound = f64::from(L::MAX.to_f32());
 
         for i in (0..d).rev() {
-            let mask = table.col_masks[i] as usize;
+            let mask = col_masks[i] as usize;
             let alpha_row = &alpha[i * states..(i + 1) * states];
 
             let mut m0 = f64::NEG_INFINITY;
@@ -690,7 +800,7 @@ impl<L: Llr> CheckNode<L> for ComponentAdapter<'_, '_, '_> {
                     *bc = v;
                     row_max = row_max.max(v);
                 }
-                if row_max.is_finite() {
+                if row_max.is_finite() && !(-32.0..=32.0).contains(&row_max) {
                     for bc in beta_cur.iter_mut() {
                         if bc.is_finite() {
                             *bc -= row_max;
@@ -699,6 +809,71 @@ impl<L: Llr> CheckNode<L> for ComponentAdapter<'_, '_, '_> {
                 }
                 core::mem::swap(&mut beta_cur, &mut beta_next);
             }
+        }
+    }
+}
+
+impl<L: Llr> CheckNode<L> for ComponentAdapter<'_, '_, '_> {
+    fn update(&self, inbox: &mut [L]) {
+        if self.infeasible.get().is_some() {
+            return;
+        }
+        let d = inbox.len();
+        let table = self.tables[d]
+            .as_ref()
+            .expect("super-graph degree must match a registered component table");
+        if table.rank == 0 {
+            inbox.fill(L::default());
+            return;
+        }
+
+        let states = 1usize << table.rank;
+        let mut scratch_ref = self.scratch.borrow_mut();
+        let scratch: &mut TrellisScratch = *scratch_ref;
+        let scale = f64::from(self.scale);
+
+        let mut total_abs_ell = 0.0f64;
+        for (i, &raw) in inbox.iter().enumerate() {
+            let c = raw.canonicalize();
+            if c == L::INFINITY {
+                scratch.w0[i] = 0.0;
+                scratch.w1[i] = f64::NEG_INFINITY;
+            } else if c == L::INFINITY.neg_sat() {
+                scratch.w0[i] = f64::NEG_INFINITY;
+                scratch.w1[i] = 0.0;
+            } else {
+                let ell = f64::from(c.to_f32()) / scale;
+                total_abs_ell += ell.abs();
+                scratch.w0[i] = 0.0f64.min(ell);
+                scratch.w1[i] = 0.0f64.min(-ell);
+            }
+        }
+
+        // Exact probability-domain fast path: when sum(|ell|) <= 200 and d <= 64,
+        // every product of likelihoods stays far inside normal f64 range
+        // ([exp(-400), 2^64]) with zero catastrophic cancellation.
+        if d <= 64 && total_abs_ell <= 200.0 {
+            for i in 0..d {
+                let w0 = scratch.w0[i];
+                let w1 = scratch.w1[i];
+                scratch.w0[i] = if w0 == 0.0 {
+                    1.0
+                } else if w0 == f64::NEG_INFINITY {
+                    0.0
+                } else {
+                    w0.exp()
+                };
+                scratch.w1[i] = if w1 == 0.0 {
+                    1.0
+                } else if w1 == f64::NEG_INFINITY {
+                    0.0
+                } else {
+                    w1.exp()
+                };
+            }
+            self.update_prob_domain(inbox, &table.col_masks, states, scale, scratch);
+        } else {
+            self.update_log_domain(inbox, &table.col_masks, states, scale, scratch);
         }
     }
 
@@ -1524,6 +1699,37 @@ mod tests {
         let mut ws = dec.workspace().unwrap();
         let mut out = [Elem::<Gf1>::ZERO; 7];
         let _ = dec.decode_soft_into(&[1.0; 3], &mut out, &mut ws);
+    }
+
+    #[test]
+    fn high_magnitude_llrs_exercise_log_domain_fallback_and_infeasibility() {
+        let h74 = LocalCode::hamming(3).unwrap();
+        let code = GeneralizedCode::new(7, &[(&[0, 1, 2, 3, 4, 5, 6], h74)]).unwrap();
+        let dec = ComponentDecoder::<f32>::new(&code, 1.0, Schedule::Layered, 4).unwrap();
+        let mut ws = dec.workspace().unwrap();
+        // sum(|ell|) = 7 * 100 = 700 > 200 triggers the log-domain trellis path.
+        let mut obs = [100.0f32; 7];
+        obs[0] = -40.0;
+        let mut out = [0u8; 7];
+        let res = dec.decode_bits_into(&obs, &mut out, &mut ws).unwrap();
+        assert!(res.is_verified());
+        assert_eq!(out, [0u8; 7]);
+
+        // Infeasible hard pins on the log-domain path.
+        let mut bad = [100.0f32; 7];
+        bad[0] = f32::INFINITY;
+        bad[1] = f32::INFINITY;
+        bad[2] = f32::INFINITY;
+        bad[3] = f32::NEG_INFINITY;
+        bad[4] = f32::INFINITY;
+        bad[5] = f32::INFINITY;
+        bad[6] = f32::INFINITY;
+        let mut sentinel = [7u8; 7];
+        assert_eq!(
+            dec.decode_bits_into(&bad, &mut sentinel, &mut ws),
+            Err(Error::InfeasibleComponent { degree: 7 })
+        );
+        assert_eq!(sentinel, [7u8; 7]);
     }
 
     #[test]
