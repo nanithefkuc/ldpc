@@ -302,11 +302,8 @@ fn wifi_802_11n_rate_half_frozen_round_trip() {
     assert_eq!(cert.dimension(), 324);
 
     let def_info = cert.default_information_set();
-    assert_eq!(
-        &def_info[..10],
-        &[134, 242, 296, 323, 325, 326, 327, 328, 329, 330]
-    );
-    assert_eq!(hash_usize_slice(def_info), 0x1d41_3cca_13e9_fe6d);
+    assert_eq!(&def_info[..10], &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(hash_usize_slice(def_info), 0x35ff_5749_808a_1fe2);
 
     let msg_bits: Vec<u8> = (0usize..324)
         .map(|j| u8::from((j * 7 + 3).is_multiple_of(5)))
@@ -314,14 +311,14 @@ fn wifi_802_11n_rate_half_frozen_round_trip() {
     let mut msg_elems = vec![Elem::<Gf1>::ZERO; 324];
     bits_to_word_into(&msg_bits, &mut msg_elems).unwrap();
 
-    // Default certified information set encoding.
+    // Default certified information set now matches the leading systematic 0..324 layout.
     let enc_def = BinaryEncoder::new(&cert).unwrap();
     let mut ws_def = enc_def.workspace().unwrap();
     let mut cw_def = vec![0u8; 648];
     enc_def
         .encode_bits_into(&msg_bits, &mut cw_def, &mut ws_def)
         .unwrap();
-    assert_eq!(hash_bits(&cw_def), 0x8252_cde3_9793_aa38);
+    assert_eq!(hash_bits(&cw_def), 0xa840_9a13_d530_9255);
     assert!(cert.inner().is_codeword_hard(&cw_def).unwrap());
     let mut cw_def_elems = vec![Elem::<Gf1>::ZERO; 648];
     bits_to_word_into(&cw_def, &mut cw_def_elems).unwrap();

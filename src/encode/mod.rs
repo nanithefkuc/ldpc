@@ -2,6 +2,7 @@
 
 mod accumulator;
 mod binary;
+mod qc;
 mod ru;
 mod weighted;
 

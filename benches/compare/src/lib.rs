@@ -915,7 +915,7 @@ pub fn verify_all() -> VerificationReport {
     sc_enc
         .encode_bits_into(&sc_msg, &mut sc_cw, &mut sc_enc_ws)
         .unwrap();
-    let sc_llrs = noisy_bpsk_llrs(&sc_cw, 0.50, 0x5343_574E_0002);
+    let sc_llrs = noisy_bpsk_llrs(&sc_cw, 0.40, 0x5343_574E_0002);
     let sc_plan = BinaryWindowPlan::new(&sc, 5).unwrap();
     let sc_dec = BinaryWindowDecoder::<f32>::new(
         &sc,

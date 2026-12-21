@@ -62,9 +62,9 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "bp-engine"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "faa76ef0c334fb237ae25d7cfbef18f83ce6560f2408c010f961030bea19e7fb"
+checksum = "c184f8b28fc0e29d6269b5ec7cd25f6b63c98c950f5f3dcf470ff6ba3680f584"
 dependencies = [
  "fgf",
  "fgraph",
@@ -80,9 +80,9 @@ checksum = "37b2a672a2cb129a2e41c10b1224bb368f9f37a2b16b612598138befd7b37eb5"
 
 [[package]]
 name = "cc"
-version = "1.14.0"
+version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
+checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -218,9 +218,9 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "fgf"
-version = "4.5.0"
+version = "4.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec9cd832e5afda810bb6e1329ec849675a30675112b73d66c9adad0ed0615906"
+checksum = "f3e3884400f7113c1f0840868812bbe849378d649d3cb5ee2fc369b4f1095554"
 dependencies = [
  "archmage",
  "simdispatch",
@@ -228,9 +228,9 @@ dependencies = [
 
 [[package]]
 name = "fgraph"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d72b2fca0fea400b8b6f527aa90fc73480585f8e734c629e3757a94602995ef8"
+checksum = "dd14ae59ef91c9936e1dacd2d2ec51520fe2d2319604339eea662e4912dd285a"
 dependencies = [
  "fgf",
  "gfm",
@@ -256,9 +256,9 @@ dependencies = [
 
 [[package]]
 name = "gfm"
-version = "2.2.3"
+version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8e886cb1341665a31e3e767f8611da9f4c166e3e57e41ca954c93c3f13bb163"
+checksum = "764ff6344e90161172f29d4f25e9df7799f323d9f52b611ed6578aeba87b8632"
 dependencies = [
  "fgf",
 ]
@@ -306,15 +306,15 @@ dependencies = [
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "linear-code"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "343ca7cf91868d34610232c8ff1967a7fa3fcd15b6dd978b76655922e10491ac"
+checksum = "dee9f6f8ff81d510ca6c6d14c1195f75d14a3e7815f69054908145a1446ee52c"
 dependencies = [
  "fgf",
  "gfm",
@@ -414,9 +414,9 @@ dependencies = [
 
 [[package]]
 name = "ratematch"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "56cffacede7664f40a16dc9e5705f351735b22a568aae05a2a655c838f46b91e"
+checksum = "02708caffd5151e29d1ede6902f90b2dda0d54e9194691fd8c3c8cf2e07d8f04"
 
 [[package]]
 name = "rayon"
@@ -542,9 +542,9 @@ dependencies = [
 
 [[package]]
 name = "softmetric"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4b6c1cb9763135bae342443ad3f1232efa239c133816e7cef0f93063b264efd"
+checksum = "cabe5beeba2ff8a849525c113d8530a8b1b0c6e378436e2950923e474e4f17d8"
 dependencies = [
  "archmage",
  "fgf",

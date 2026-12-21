@@ -964,7 +964,7 @@ impl BinaryRu {
 #[derive(Clone)]
 pub(crate) enum WeightedPhiSolver<F: FieldBuffer> {
     Inverse(Matrix<F>),
-    Ple(DensePle<F>),
+    Ple(Box<DensePle<F>>),
 }
 
 #[derive(Clone)]
@@ -1061,7 +1061,7 @@ impl<F: FieldBuffer> WeightedRu<F> {
                 .expect("full-rank g x g Phi is invertible");
             WeightedPhiSolver::Inverse(phi_inv)
         } else {
-            WeightedPhiSolver::Ple(ple)
+            WeightedPhiSolver::Ple(Box::new(ple))
         };
         Ok(Self { blocks, phi })
     }
@@ -1080,7 +1080,7 @@ impl<F: FieldBuffer> WeightedRu<F> {
     pub(crate) fn ple(&self) -> Option<&DensePle<F>> {
         match &self.phi {
             WeightedPhiSolver::Inverse(_) => None,
-            WeightedPhiSolver::Ple(ple) => Some(ple),
+            WeightedPhiSolver::Ple(ple) => Some(ple.as_ref()),
         }
     }
 

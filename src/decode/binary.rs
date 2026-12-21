@@ -1,4 +1,5 @@
 use super::outcome::{BpReport, Outcome};
+use super::qc::{QcLayeredPlan, QcLayeredWorkspace};
 use crate::alloc_util::alloc_boxed_filled;
 use crate::code::BinaryCode;
 use crate::error::Error;
@@ -21,6 +22,13 @@ pub(crate) fn to_bp_report(active_checks: u32, report: bp_engine::DecodeReport) 
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LastBackend {
+    None,
+    Engine,
+    Qc,
+}
+
 /// Reusable scratch workspace for [`BinaryDecoder`].
 ///
 /// Retains heap allocations across decodes and clears visibility
@@ -30,6 +38,8 @@ pub struct BinaryWorkspace<L: Llr> {
     inner: bp_engine::binary::Workspace<L>,
     hard_scratch: Box<[u8]>,
     has_sp_scratch: bool,
+    qc: Option<QcLayeredWorkspace<L>>,
+    last_backend: LastBackend,
 }
 
 impl<L: Llr> BinaryWorkspace<L> {
@@ -37,6 +47,10 @@ impl<L: Llr> BinaryWorkspace<L> {
     pub fn reset(&mut self) {
         self.inner.reset();
         self.hard_scratch.fill(0);
+        if let Some(qc) = &mut self.qc {
+            qc.reset();
+        }
+        self.last_backend = LastBackend::None;
     }
 
     /// Most recent a-posteriori LLRs if the last decode completed cleanly.
@@ -46,14 +60,22 @@ impl<L: Llr> BinaryWorkspace<L> {
     #[inline]
     #[must_use]
     pub fn aposteriori(&self) -> Option<&[L]> {
-        self.inner.aposteriori()
+        match self.last_backend {
+            LastBackend::None => None,
+            LastBackend::Engine => self.inner.aposteriori(),
+            LastBackend::Qc => self.qc.as_ref().map(QcLayeredWorkspace::aposteriori),
+        }
     }
 
     /// Most recent hard bit decisions (`0 | 1`) if the last decode completed cleanly.
     #[inline]
     #[must_use]
     pub fn hard_decisions(&self) -> Option<&[u8]> {
-        self.inner.hard_decisions()
+        match self.last_backend {
+            LastBackend::None => None,
+            LastBackend::Engine => self.inner.hard_decisions(),
+            LastBackend::Qc => Some(&self.hard_scratch),
+        }
     }
 
     /// Configured variable count capacity.
@@ -83,6 +105,7 @@ impl<L: Llr> BinaryWorkspace<L> {
 pub struct BinaryDecoder<'g, L: Llr> {
     code: &'g BinaryCode,
     inner: bp_engine::binary::Decoder<'g, SingleParity>,
+    qc: Option<QcLayeredPlan>,
     _llr: PhantomData<L>,
 }
 
@@ -100,9 +123,11 @@ impl<'g, L: Llr> BinaryDecoder<'g, L> {
         max_iterations: u32,
     ) -> Result<Self, Error> {
         let inner = bp_engine::binary::Decoder::new(code.graph(), check, schedule, max_iterations)?;
+        let qc = QcLayeredPlan::try_build(code.graph(), check)?;
         Ok(Self {
             code,
             inner,
+            qc,
             _llr: PhantomData,
         })
     }
@@ -196,10 +221,16 @@ impl<'g, L: Llr> BinaryDecoder<'g, L> {
             self.inner.check().algorithm(),
             SingleParityAlgorithm::SumProduct { .. }
         );
+        let qc = match &self.qc {
+            Some(plan) => Some(QcLayeredWorkspace::new(plan)?),
+            None => None,
+        };
         Ok(BinaryWorkspace {
             inner,
             hard_scratch,
             has_sp_scratch,
+            qc,
+            last_backend: LastBackend::None,
         })
     }
 
@@ -268,11 +299,29 @@ impl<'g, L: Llr> BinaryDecoder<'g, L> {
             "BinaryDecoder::decode_soft_into: out length {} does not match code length {n}",
             out.len()
         );
-        let report = self.inner.decode_into(
-            observation,
-            &mut workspace.inner,
-            &mut workspace.hard_scratch,
-        )?;
+        let report = if matches!(self.inner.schedule(), Schedule::Layered)
+            && let (Some(plan), Some(qc_ws)) = (&self.qc, &mut workspace.qc)
+            && qc_ws.matches(plan)
+            && let Some(rep) = plan.decode_finite(
+                observation,
+                self.inner.max_iterations(),
+                self.inner.early_termination(),
+                self.inner.syndrome_cadence(),
+                qc_ws,
+                &mut workspace.hard_scratch,
+            ) {
+            workspace.last_backend = LastBackend::Qc;
+            rep
+        } else {
+            workspace.last_backend = LastBackend::None;
+            let rep = self.inner.decode_into(
+                observation,
+                &mut workspace.inner,
+                &mut workspace.hard_scratch,
+            )?;
+            workspace.last_backend = LastBackend::Engine;
+            rep
+        };
         for (dst, &bit) in out.iter_mut().zip(&workspace.hard_scratch) {
             *dst = if bit == 0 {
                 Elem::<Gf1>::ZERO
@@ -323,9 +372,28 @@ impl<'g, L: Llr> BinaryDecoder<'g, L> {
             "BinaryDecoder::decode_bits_into: out length {} does not match code length {n}",
             out.len()
         );
-        let report = self
-            .inner
-            .decode_into(observation, &mut workspace.inner, out)?;
+        let report = if matches!(self.inner.schedule(), Schedule::Layered)
+            && let (Some(plan), Some(qc_ws)) = (&self.qc, &mut workspace.qc)
+            && qc_ws.matches(plan)
+            && let Some(rep) = plan.decode_finite(
+                observation,
+                self.inner.max_iterations(),
+                self.inner.early_termination(),
+                self.inner.syndrome_cadence(),
+                qc_ws,
+                out,
+            ) {
+            workspace.hard_scratch.copy_from_slice(out);
+            workspace.last_backend = LastBackend::Qc;
+            rep
+        } else {
+            workspace.last_backend = LastBackend::None;
+            let rep = self
+                .inner
+                .decode_into(observation, &mut workspace.inner, out)?;
+            workspace.last_backend = LastBackend::Engine;
+            rep
+        };
         let bp_report = to_bp_report(self.code.graph().check_count(), report);
         if bp_report.converged {
             Ok(Outcome::Verified(bp_report))

@@ -11,12 +11,12 @@ description = "Permissive competitor comparison harness and public-API baseline 
 
 [dependencies]
 ldpc = { package = "ldpc-codec", path = "../..", features = ["std", "simd", "simd512", "parallel"] }
-bp-engine = "=0.1.0"
+bp-engine = "=0.1.1"
 fgf = "=4.5.0"
-fgraph = "=0.1.0"
-linear-code = "=0.2.0"
-ratematch = "=0.1.0"
-softmetric = "=0.1.0"
+fgraph = "=0.1.1"
+linear-code = "=0.2.1"
+ratematch = "=0.1.1"
+softmetric = "=0.1.1"
 wchannel = { git = "https://github.com/nanithefkuc/wchannel", tag = "v0.2.0" }
 
 # Strictly permissive (MIT / Apache-2.0) competitors only.

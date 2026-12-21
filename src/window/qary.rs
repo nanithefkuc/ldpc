@@ -10,21 +10,82 @@ use bp_engine::nonbinary::Algorithm;
 use bp_engine::{DecodeError, Schedule};
 use fgf::binary::BinaryField;
 use fgf::{Elem, FieldElem};
+use fgraph::topology::WeightedTannerGraph;
 use linear_code::code::Code;
 use softmetric::MetricError;
+use softmetric::ops as qary_ops;
 use softmetric::qary::{QarySlab, QaryView};
+
+#[derive(Debug, Clone)]
+struct QaryWarmScratch {
+    c2v: Box<[f32]>,
+    app: Box<[f32]>,
+    inf_cnt: Box<[u32]>,
+    edge_spec: Box<[f32]>,
+    prefix: Box<[f32]>,
+    suffix: Box<[f32]>,
+    tmp_q: Box<[f32]>,
+    tmp_p: Box<[f32]>,
+    order: usize,
+}
+
+impl QaryWarmScratch {
+    fn new(
+        mother_edges: usize,
+        max_vars: usize,
+        max_deg: usize,
+        order: usize,
+    ) -> Result<Self, Error> {
+        let edge_flat = mother_edges.checked_mul(order).ok_or(Error::Capacity {
+            rows: mother_edges,
+            cols: order,
+        })?;
+        let var_flat = max_vars.checked_mul(order).ok_or(Error::Capacity {
+            rows: max_vars,
+            cols: order,
+        })?;
+        let deg_flat = max_deg.checked_mul(order).ok_or(Error::Capacity {
+            rows: max_deg,
+            cols: order,
+        })?;
+        Ok(Self {
+            c2v: alloc_boxed_filled(edge_flat, 0.0f32)?,
+            app: alloc_boxed_filled(var_flat, 0.0f32)?,
+            inf_cnt: alloc_boxed_filled(var_flat, 0u32)?,
+            edge_spec: alloc_boxed_filled(deg_flat, 0.0f32)?,
+            prefix: alloc_boxed_filled(deg_flat, 0.0f32)?,
+            suffix: alloc_boxed_filled(deg_flat, 0.0f32)?,
+            tmp_q: alloc_boxed_filled(order, 0.0f32)?,
+            tmp_p: alloc_boxed_filled(order, 0.0f32)?,
+            order,
+        })
+    }
+
+    fn reset(&mut self) {
+        self.c2v.fill(0.0);
+        self.app.fill(0.0);
+        self.inf_cnt.fill(0);
+        self.edge_spec.fill(0.0);
+        self.prefix.fill(0.0);
+        self.suffix.fill(0.0);
+        self.tmp_q.fill(0.0);
+        self.tmp_p.fill(0.0);
+    }
+}
 
 /// Reusable resident workspace for [`QaryWindowDecoder`].
 ///
-/// Owns per-template `bp-engine` workspaces and normalized [`QarySlab<F>`]
-/// staging buffers sized by [`QaryWindowPlan<F>`], enabling zero-allocation
-/// steady-state execution in [`QaryWindowDecoder::decode_soft_into`].
+/// Owns per-template `bp-engine` workspaces, normalized [`QarySlab<F>`]
+/// staging buffers, and warm-start `SumProduct` message buffers sized by
+/// [`QaryWindowPlan<F>`], enabling zero-allocation steady-state execution in
+/// [`QaryWindowDecoder::decode_soft_into`].
 #[derive(Debug, Clone)]
 pub struct QaryWindowWorkspace<F: BinaryField> {
     template_workspaces: Box<[bp_engine::nonbinary::Workspace<F>]>,
     template_slabs: Box<[QarySlab<F>]>,
     template_hard: Box<[Elem<F>]>,
     committed_hard: Box<[Elem<F>]>,
+    warm: Option<QaryWarmScratch>,
     plan_id: Arc<()>,
     algorithm: Algorithm,
 }
@@ -40,6 +101,9 @@ impl<F: BinaryField> QaryWindowWorkspace<F> {
         }
         self.template_hard.fill(Elem::<F>::ZERO);
         self.committed_hard.fill(Elem::<F>::ZERO);
+        if let Some(warm) = &mut self.warm {
+            warm.reset();
+        }
     }
 
     /// Configured mother-codeword variable count.
@@ -259,11 +323,22 @@ impl<'c, 'p, F: BinaryField> QaryWindowDecoder<'c, 'p, F> {
         }
         let template_hard = alloc_boxed_filled(self.plan.max_window_variables(), Elem::<F>::ZERO)?;
         let committed_hard = alloc_boxed_filled(self.plan.meta().mother_vars(), Elem::<F>::ZERO)?;
+        let warm = if matches!(self.algorithm, Algorithm::SumProduct) {
+            Some(QaryWarmScratch::new(
+                self.plan.meta().mother_edges(),
+                self.plan.max_window_variables(),
+                self.plan.max_window_check_degree(),
+                self.order,
+            )?)
+        } else {
+            None
+        };
         Ok(QaryWindowWorkspace {
             template_workspaces: template_workspaces.into_boxed_slice(),
             template_slabs: template_slabs.into_boxed_slice(),
             template_hard,
             committed_hard,
+            warm,
             plan_id: Arc::clone(self.plan.meta().plan_id()),
             algorithm: self.algorithm,
         })
@@ -343,8 +418,16 @@ impl<'c, 'p, F: BinaryField> QaryWindowDecoder<'c, 'p, F> {
         let obs_slice = observation.as_slice();
         let sec_vars = self.plan.section_variables();
         let l = self.plan.coupling_length();
+        let graph = self.code.inner().graph();
         let mut total_iterations = 0u64;
         let mut unconverged_windows = 0usize;
+        let use_warm_sp = matches!(self.algorithm, Algorithm::SumProduct)
+            && matches!(self.schedule, Schedule::Layered)
+            && workspace.warm.is_some();
+        if use_warm_sp && let Some(warm) = &mut workspace.warm {
+            warm.c2v.fill(0.0);
+        }
+        let mut prev_end_check = 0u32;
 
         for (t, step) in meta.steps().iter().enumerate() {
             let active_start = t * sec_vars;
@@ -366,6 +449,32 @@ impl<'c, 'p, F: BinaryField> QaryWindowDecoder<'c, 'p, F> {
                     let idx_u128 = u128::try_from(best_idx).expect("usize fits u128");
                     *dst = Elem::<F>::from_index(idx_u128).expect("symbol index fits field order");
                 }
+            } else if use_warm_sp && let Some(warm) = &mut workspace.warm {
+                let frozen_start = step.a_section * sec_vars;
+                let active_end = step.b_section * sec_vars;
+                let first_chk = step.first_global_check;
+                let end_chk = first_chk + step.global_check_count;
+                let hard_buf = &mut workspace.template_hard[..step.local_vars];
+                let rep = self.decode_warm_sp_layered_step(
+                    graph,
+                    frozen_start,
+                    active_start,
+                    active_end,
+                    first_chk,
+                    end_chk,
+                    prev_end_check,
+                    obs_slice,
+                    &workspace.committed_hard,
+                    hard_buf,
+                    warm,
+                )?;
+                prev_end_check = prev_end_check.max(end_chk);
+                total_iterations = total_iterations.saturating_add(u64::from(rep.iterations));
+                if !rep.converged {
+                    unconverged_windows += 1;
+                }
+                workspace.committed_hard[active_start..target_end]
+                    .copy_from_slice(&hard_buf[step.target_local_start..step.target_local_end]);
             } else {
                 let frozen_start = step.a_section * sec_vars;
                 let active_end = step.b_section * sec_vars;
@@ -402,7 +511,6 @@ impl<'c, 'p, F: BinaryField> QaryWindowDecoder<'c, 'p, F> {
             }
         }
 
-        let graph = self.code.inner().graph();
         let active_checks = meta.mother_active_checks();
         let mut satisfied_checks = 0u32;
         for check in 0..active_checks {
@@ -428,6 +536,262 @@ impl<'c, 'p, F: BinaryField> QaryWindowDecoder<'c, 'p, F> {
         } else {
             Ok(Outcome::Tentative(report))
         }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn decode_warm_sp_layered_step(
+        &self,
+        graph: &WeightedTannerGraph<F>,
+        frozen_start: usize,
+        active_start: usize,
+        active_end: usize,
+        first_chk: u32,
+        end_chk: u32,
+        prev_end_check: u32,
+        obs_slice: &[f32],
+        committed_hard: &[Elem<F>],
+        hard_buf: &mut [Elem<F>],
+        warm: &mut QaryWarmScratch,
+    ) -> Result<bp_engine::DecodeReport, Error> {
+        let order = warm.order;
+        let local_vars = active_end - frozen_start;
+        let frozen_len = active_start - frozen_start;
+        let topo = graph.topology();
+
+        warm.inf_cnt[..local_vars * order].fill(0);
+        for (lv, &sym) in committed_hard[frozen_start..active_start]
+            .iter()
+            .enumerate()
+        {
+            let certain = usize::try_from(sym.to_index()).expect("symbol index fits usize");
+            let base = lv * order;
+            warm.app[base..base + order].fill(0.0);
+            warm.inf_cnt[base..base + order].fill(1);
+            warm.inf_cnt[base + certain] = 0;
+        }
+        for (offset, src_row) in obs_slice[active_start * order..active_end * order]
+            .chunks_exact(order)
+            .enumerate()
+        {
+            let base = (frozen_len + offset) * order;
+            for s in 0..order {
+                let v = src_row[s];
+                if v == f32::NEG_INFINITY {
+                    warm.app[base + s] = 0.0;
+                    warm.inf_cnt[base + s] = 1;
+                } else {
+                    warm.app[base + s] = v;
+                }
+            }
+        }
+
+        // Carry overlapping check-to-variable messages from the previous window step.
+        let overlap_end = end_chk.min(prev_end_check);
+        for chk in first_chk..overlap_end {
+            let range = topo.check_edge_range(chk).expect("valid active check");
+            let neighbors = topo.check_neighbors(chk).expect("valid active check");
+            for (e_idx, &var) in range.zip(neighbors) {
+                let lv = var as usize - frozen_start;
+                let v_base = lv * order;
+                let m_base = e_idx * order;
+                let mut any_finite = false;
+                for s in 0..order {
+                    let m = warm.c2v[m_base + s];
+                    if m == f32::NEG_INFINITY {
+                        warm.inf_cnt[v_base + s] += 1;
+                    } else {
+                        warm.app[v_base + s] += m;
+                    }
+                    any_finite |= warm.inf_cnt[v_base + s] == 0;
+                }
+                if !any_finite {
+                    return Err(Error::BeliefPropagation(DecodeError::EmptySupport {
+                        variable: lv,
+                    }));
+                }
+            }
+        }
+
+        let update_hard = |warm: &QaryWarmScratch, hard: &mut [Elem<F>]| {
+            for (lv, dst) in hard.iter_mut().enumerate() {
+                let base = lv * order;
+                let mut best_idx = 0usize;
+                let mut best_val = f32::NEG_INFINITY;
+                for s in 0..order {
+                    let val = if warm.inf_cnt[base + s] > 0 {
+                        f32::NEG_INFINITY
+                    } else {
+                        warm.app[base + s]
+                    };
+                    if val > best_val {
+                        best_val = val;
+                        best_idx = s;
+                    }
+                }
+                *dst = Elem::<F>::from_index(u128::try_from(best_idx).expect("usize fits u128"))
+                    .expect("symbol index fits field order");
+            }
+        };
+        let count_sat = |hard: &[Elem<F>]| -> u32 {
+            let mut sat = 0u32;
+            for chk in first_chk..end_chk {
+                let neighbors = topo.check_neighbors(chk).expect("valid active check");
+                let weights = graph.check_weights(chk).expect("valid active check");
+                let mut acc = Elem::<F>::ZERO;
+                for (&var, &w) in neighbors.iter().zip(weights) {
+                    acc = acc.add(w.get().mul(hard[var as usize - frozen_start]));
+                }
+                sat += u32::from(acc.is_zero());
+            }
+            sat
+        };
+
+        let check_count = end_chk - first_chk;
+        let mut satisfied = if self.early_termination {
+            update_hard(warm, hard_buf);
+            count_sat(hard_buf)
+        } else {
+            0
+        };
+        let mut iterations = 0u32;
+
+        if !self.early_termination || satisfied != check_count {
+            for iter in 1..=self.max_iterations {
+                for chk in first_chk..end_chk {
+                    let range = topo.check_edge_range(chk).expect("valid active check");
+                    let deg = range.len();
+                    let neighbors = topo.check_neighbors(chk).expect("valid active check");
+                    let weights = graph.check_weights(chk).expect("valid active check");
+
+                    for (pos, (e_idx, &var)) in range.clone().zip(neighbors).enumerate() {
+                        let lv = var as usize - frozen_start;
+                        let v_base = lv * order;
+                        let m_base = e_idx * order;
+                        let mut any_finite = false;
+                        for s in 0..order {
+                            let old = warm.c2v[m_base + s];
+                            if old == f32::NEG_INFINITY {
+                                warm.inf_cnt[v_base + s] -= 1;
+                            } else {
+                                warm.app[v_base + s] -= old;
+                            }
+                            let eff = if warm.inf_cnt[v_base + s] > 0 {
+                                f32::NEG_INFINITY
+                            } else {
+                                any_finite = true;
+                                warm.app[v_base + s]
+                            };
+                            warm.tmp_q[s] = eff;
+                        }
+                        if !any_finite {
+                            return Err(Error::BeliefPropagation(DecodeError::EmptySupport {
+                                variable: lv,
+                            }));
+                        }
+                        let w = weights[pos].get();
+                        qary_ops::log_to_probabilities(&warm.tmp_q, &mut warm.tmp_p).map_err(
+                            |_| {
+                                Error::BeliefPropagation(DecodeError::EmptySupport { variable: lv })
+                            },
+                        )?;
+                        let spec = &mut warm.edge_spec[pos * order..(pos + 1) * order];
+                        for s in 0..order {
+                            let s_elem = Elem::<F>::from_index(s as u128).expect("valid index");
+                            let idx =
+                                usize::try_from(w.mul(s_elem).to_index()).expect("valid index");
+                            spec[idx] = warm.tmp_p[s];
+                        }
+                        qary_ops::hadamard_in_place(spec);
+                    }
+
+                    // Prefix and suffix pointwise products across edges exclude target edge cleanly.
+                    warm.prefix[..order].fill(1.0);
+                    for pos in 1..deg {
+                        let (left, right) = warm.prefix.split_at_mut(pos * order);
+                        let prev = &left[(pos - 1) * order..pos * order];
+                        let spec = &warm.edge_spec[(pos - 1) * order..pos * order];
+                        for ((dst, &p), &sp) in right[..order].iter_mut().zip(prev).zip(spec) {
+                            *dst = p * sp;
+                        }
+                    }
+                    warm.suffix[(deg - 1) * order..deg * order].fill(1.0);
+                    for pos in (0..(deg - 1)).rev() {
+                        let (left, right) = warm.suffix.split_at_mut((pos + 1) * order);
+                        let next = &right[..order];
+                        let spec = &warm.edge_spec[(pos + 1) * order..(pos + 2) * order];
+                        for ((dst, &nx), &sp) in left[pos * order..(pos + 1) * order]
+                            .iter_mut()
+                            .zip(next)
+                            .zip(spec)
+                        {
+                            *dst = nx * sp;
+                        }
+                    }
+
+                    for (pos, (e_idx, &var)) in range.zip(neighbors).enumerate() {
+                        let lv = var as usize - frozen_start;
+                        let v_base = lv * order;
+                        let m_base = e_idx * order;
+                        let p_row = &warm.prefix[pos * order..(pos + 1) * order];
+                        let s_row = &warm.suffix[pos * order..(pos + 1) * order];
+                        for ((dst, &pf), &sf) in warm.tmp_p.iter_mut().zip(p_row).zip(s_row) {
+                            *dst = pf * sf;
+                        }
+                        qary_ops::inverse_hadamard_in_place(&mut warm.tmp_p);
+                        for v in &mut warm.tmp_p {
+                            if *v < 0.0 {
+                                *v = 0.0;
+                            }
+                        }
+                        qary_ops::probabilities_to_log(&warm.tmp_p, &mut warm.tmp_q).map_err(
+                            |_| {
+                                Error::BeliefPropagation(DecodeError::EmptySupport { variable: lv })
+                            },
+                        )?;
+                        let w = weights[pos].get();
+                        let mut any_finite = false;
+                        for s in 0..order {
+                            let s_elem = Elem::<F>::from_index(s as u128).expect("valid index");
+                            let idx =
+                                usize::try_from(w.mul(s_elem).to_index()).expect("valid index");
+                            let m = warm.tmp_q[idx];
+                            warm.c2v[m_base + s] = m;
+                            if m == f32::NEG_INFINITY {
+                                warm.inf_cnt[v_base + s] += 1;
+                            } else {
+                                warm.app[v_base + s] += m;
+                            }
+                            any_finite |= warm.inf_cnt[v_base + s] == 0;
+                        }
+                        if !any_finite {
+                            return Err(Error::BeliefPropagation(DecodeError::EmptySupport {
+                                variable: lv,
+                            }));
+                        }
+                    }
+                }
+
+                iterations = iter;
+                if self.early_termination {
+                    update_hard(warm, hard_buf);
+                    satisfied = count_sat(hard_buf);
+                    if satisfied == check_count {
+                        break;
+                    }
+                }
+            }
+        }
+
+        if !self.early_termination {
+            update_hard(warm, hard_buf);
+            satisfied = count_sat(hard_buf);
+        }
+
+        Ok(bp_engine::DecodeReport {
+            iterations,
+            satisfied_checks: satisfied,
+            converged: satisfied == check_count,
+        })
     }
 }
 

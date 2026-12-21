@@ -197,6 +197,9 @@ pub(crate) fn certify_binary(code: &BinaryCode) -> Result<CertificationResult, E
         rem_col_pos[c as usize] = pos as u32;
     }
 
+    // Order residual columns from right to left so PLE selects trailing
+    // dual-diagonal / lower-triangular parity columns as pivots first, keeping
+    // the leading systematic coordinates in `default_info_set`.
     let mut schur = BitMatrix::zeros(m_rem, n_rem).map_err(Error::from_gfm_capacity)?;
     if m_rem <= n_rem {
         let mut y = alloc_vec_filled(t, false)?;
@@ -210,7 +213,7 @@ pub(crate) fn certify_binary(code: &BinaryCode) -> Result<CertificationResult, E
                     } else {
                         let pos = rem_col_pos[col as usize];
                         debug_assert_ne!(pos, u32::MAX);
-                        schur.set(i, pos as usize, true);
+                        schur.set(i, n_rem - 1 - pos as usize, true);
                     }
                 }
             }
@@ -231,8 +234,9 @@ pub(crate) fn certify_binary(code: &BinaryCode) -> Result<CertificationResult, E
                         } else {
                             let pos = rem_col_pos[col as usize];
                             debug_assert_ne!(pos, u32::MAX);
-                            let cur = schur.get(i, pos as usize);
-                            schur.set(i, pos as usize, !cur);
+                            let rev_col = n_rem - 1 - pos as usize;
+                            let cur = schur.get(i, rev_col);
+                            schur.set(i, rev_col, !cur);
                         }
                     }
                 }
@@ -269,6 +273,7 @@ pub(crate) fn certify_binary(code: &BinaryCode) -> Result<CertificationResult, E
                 }
                 z[k] = acc;
             }
+            let rev_col = n_rem - 1 - j;
             for (i, &rem_r) in part.rem_rows.iter().enumerate() {
                 let mut val = false;
                 if let Some(neighbors) = code.graph().check_neighbors(rem_r) {
@@ -284,7 +289,7 @@ pub(crate) fn certify_binary(code: &BinaryCode) -> Result<CertificationResult, E
                     }
                 }
                 if val {
-                    schur.set(i, j, true);
+                    schur.set(i, rev_col, true);
                 }
             }
         }
@@ -296,7 +301,7 @@ pub(crate) fn certify_binary(code: &BinaryCode) -> Result<CertificationResult, E
     let extra_cols: Vec<u32> = ple
         .col_rank_profile()
         .iter()
-        .map(|&c| part.rem_cols[c])
+        .map(|&c| part.rem_cols[n_rem - 1 - c])
         .collect();
 
     finish_certification(n, &part.t_rows, &part.t_cols, &extra_rows, &extra_cols)

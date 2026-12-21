@@ -1,4 +1,5 @@
 use super::accumulator::BinaryAccumulator;
+use super::qc::{QcDualDiagEncoder, QcDualDiagWorkspace};
 use super::ru::{
     BinaryCsr, BinaryCsrBuilder, BinaryRu, BinaryRuBlocks, BinaryRuWorkspace, triangulate_parity,
     validate_information_set,
@@ -36,6 +37,7 @@ pub struct BinaryEncodeWorkspace {
 
 enum BinaryWorkspaceState {
     Trivial,
+    QcDualDiag(QcDualDiagWorkspace),
     Ru(BinaryRuWorkspace),
     General {
         rhs: BitMatrix,
@@ -56,6 +58,7 @@ impl fmt::Debug for BinaryEncodeWorkspace {
 #[derive(Clone)]
 enum BinaryPlan {
     Trivial,
+    QcDualDiag(QcDualDiagEncoder),
     Accumulator(BinaryAccumulator),
     ApproximateTriangular(BinaryRu),
     GeneralSystematic {
@@ -152,6 +155,21 @@ impl<'c, C: BinaryPresentation> BinaryEncoder<'c, C> {
         let graph = code.inner().binary_code().graph();
         let indep_rows = code.independent_active_rows();
         debug_assert_eq!(indep_rows.len(), r);
+
+        if let Some(qc) = QcDualDiagEncoder::try_build(
+            graph,
+            indep_rows,
+            information_set,
+            &var_to_info_idx,
+            &parity_cols,
+        )? {
+            return Ok(Self {
+                code,
+                info: info_box,
+                identity,
+                plan: BinaryPlan::QcDualDiag(qc),
+            });
+        }
 
         let max_gap = (r / 2).clamp(64, 512);
         if let Some(tri) = triangulate_parity(graph, indep_rows, &parity_cols, max_gap)? {
@@ -262,6 +280,9 @@ impl<'c, C: BinaryPresentation> BinaryEncoder<'c, C> {
 
         let state = match &self.plan {
             BinaryPlan::Trivial => BinaryWorkspaceState::Trivial,
+            BinaryPlan::QcDualDiag(qc) => {
+                BinaryWorkspaceState::QcDualDiag(QcDualDiagWorkspace::new(qc.k_b(), qc.m_b())?)
+            }
             BinaryPlan::Accumulator(acc) => BinaryWorkspaceState::Ru(
                 BinaryRuWorkspace::new_accumulator(acc.t_len(), acc.g_len())?,
             ),
@@ -369,6 +390,11 @@ impl<'c, C: BinaryPresentation> BinaryEncoder<'c, C> {
             Arc::ptr_eq(&self.identity, &workspace.identity),
             "BinaryEncoder::encode_bits_into: workspace was prepared for a different encoder"
         );
+        if let (BinaryPlan::QcDualDiag(qc), BinaryWorkspaceState::QcDualDiag(qc_ws)) =
+            (&self.plan, &mut workspace.state)
+        {
+            return qc.encode_bits(message_bits, out_bits, qc_ws);
+        }
         bits_to_word_into(message_bits, &mut workspace.msg_word)?;
         self.encode_raw(
             &workspace.msg_word,
@@ -475,6 +501,9 @@ impl<'c, C: BinaryPresentation> BinaryEncoder<'c, C> {
                         out[coord] = sym;
                     }
                 }
+            }
+            (BinaryPlan::QcDualDiag(qc), BinaryWorkspaceState::QcDualDiag(ws)) => {
+                qc.encode_elems(message, out, ws);
             }
             (BinaryPlan::Accumulator(acc), BinaryWorkspaceState::Ru(ws)) => {
                 acc.encode(message, out, ws);
@@ -702,13 +731,23 @@ mod tests {
             h.set(3 * z + j, k + (j + 1) % z, true);
         }
         let code = BinaryCode::from_parity_check(&h).unwrap();
+        // Flip one entry in info col 0 so parity keeps its monomial-Schur structure
+        // without matching the quasi-cyclic circulant fast path.
+        let mut h_non_qc = h;
+        h_non_qc.set(0, 1, true);
+        let code_non_qc = BinaryCode::from_parity_check(&h_non_qc).unwrap();
         let info: Vec<usize> = (0..k).collect();
-        let cert = code.certify().unwrap();
-        let enc = BinaryEncoder::systematic(&cert, &info).unwrap();
+        let cert_non_qc = code_non_qc.certify().unwrap();
+        let enc_non_qc = BinaryEncoder::systematic(&cert_non_qc, &info).unwrap();
         assert!(matches!(
-            enc.plan,
+            enc_non_qc.plan,
             BinaryPlan::Accumulator(BinaryAccumulator::MonomialSchur { .. })
         ));
+        verify_encoder_all_paths(&code_non_qc, &info);
+        // Also verify the pure quasi-cyclic dual-diagonal fast path directly.
+        let cert = code.certify().unwrap();
+        let enc = BinaryEncoder::systematic(&cert, &info).unwrap();
+        assert!(matches!(enc.plan, BinaryPlan::QcDualDiag(_)));
         verify_encoder_all_paths(&code, &info);
     }
 
