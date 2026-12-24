@@ -36,12 +36,12 @@ type Gf16 = FiniteField<2, 4, Polynomial<0x13>>;
 const BATCH_FRAMES: usize = 64;
 
 fn deterministic_bits_u8(len: usize, seed: u64) -> Vec<u8> {
-    let mut rng = Seed::new(seed).stream(0).rng(Domain::BitFlip);
+    let mut rng = Seed::new(seed).stream(0).rng(Domain::Source);
     (0..len).map(|_| (rng.next_u64() & 1) as u8).collect()
 }
 
 fn deterministic_bits_gf1(len: usize, seed: u64) -> Vec<Elem<Gf1>> {
-    let mut rng = Seed::new(seed).stream(0).rng(Domain::BitFlip);
+    let mut rng = Seed::new(seed).stream(0).rng(Domain::Source);
     (0..len)
         .map(|_| {
             if (rng.next_u64() & 1) == 0 {
@@ -266,9 +266,7 @@ fn bench_qary_gf16(c: &mut Criterion) {
     let encoder = WeightedEncoder::new(&cert).unwrap();
     let mut enc_ws = encoder.workspace().unwrap();
 
-    let mut rng = Seed::new(0x4746_3136_0001)
-        .stream(0)
-        .rng(Domain::SymbolReplacement);
+    let mut rng = Seed::new(0x4746_3136_0001).stream(0).rng(Domain::Source);
     let msg: Vec<Elem<Gf16>> = (0..cert.dimension())
         .map(|_| Elem::<Gf16>::from_index(u128::from(rng.next_u64() & 0xF)).unwrap())
         .collect();

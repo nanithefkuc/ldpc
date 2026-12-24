@@ -303,12 +303,12 @@ pub fn build_ldpc_toolbox_matrix(code: &BinaryCode) -> SparseMatrix {
 }
 
 pub fn deterministic_bits_u8(len: usize, seed: u64) -> Vec<u8> {
-    let mut rng = Seed::new(seed).stream(0).rng(Domain::BitFlip);
+    let mut rng = Seed::new(seed).stream(0).rng(Domain::Source);
     (0..len).map(|_| (rng.next_u64() & 1) as u8).collect()
 }
 
 pub fn deterministic_bits_gf1(len: usize, seed: u64) -> Vec<Elem<Gf1>> {
-    let mut rng = Seed::new(seed).stream(0).rng(Domain::BitFlip);
+    let mut rng = Seed::new(seed).stream(0).rng(Domain::Source);
     (0..len)
         .map(|_| {
             if (rng.next_u64() & 1) == 0 {

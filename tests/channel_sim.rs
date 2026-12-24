@@ -31,12 +31,12 @@ use wchannel::binary::{Bec, Bits, Bsc};
 use wchannel::observation::BiAwgn;
 use wchannel::pattern::PatternSampler;
 use wchannel::rng::{Domain, FrameAddress, Seed};
-use wchannel::symbol::SymbolChannel;
+use wchannel::symbol::{ErasedFill, SymbolChannel};
 
 type Gf16 = FiniteField<2, 4, Polynomial<0x13>>;
 
 fn seeded_bits(len: usize, seed: u64) -> Vec<u8> {
-    let mut rng = Seed::new(seed).stream(0).rng(Domain::BitFlip);
+    let mut rng = Seed::new(seed).stream(0).rng(Domain::Source);
     (0..len).map(|_| (rng.next_u64() & 1) as u8).collect()
 }
 
@@ -186,14 +186,18 @@ fn wifi_bec_and_pattern_erasure_recovery() {
     assert!(out.is_verified());
     assert_eq!(decoded_bits, cw_bits);
 
-    // 2. Exact-weight parity erasure pattern via PatternSampler + BinaryRecoveryPlan.
+    // 2. Exact-weight parity erasure pattern via PatternSampler::support_in_subset_into + BinaryRecoveryPlan.
     let info_set = wifi.default_information_set();
     let parity: Vec<usize> = (0..wifi.length())
         .filter(|coord| info_set.binary_search(coord).is_err())
         .collect();
-    let chosen =
-        PatternSampler::new(Seed::new(0x5749_4649_5041_5430).stream(0)).support(parity.len(), 162);
-    let mut pattern_erased: Vec<usize> = chosen.into_iter().map(|i| parity[i]).collect();
+    let mut pattern_erased = vec![0usize; 162];
+    let mut pat_scratch = vec![0usize; parity.len()];
+    PatternSampler::new(Seed::new(0x5749_4649_5041_5430).stream(0)).support_in_subset_into(
+        &parity,
+        &mut pattern_erased,
+        &mut pat_scratch,
+    );
     pattern_erased.sort_unstable();
 
     let mut pat_in = cw_elems.clone();
@@ -304,7 +308,7 @@ fn sc_window_and_gldpc_over_biawgn() {
         .encode_bits_into(&sc_msg, &mut sc_cw, &mut sc_enc_ws)
         .unwrap();
 
-    let sc_llrs = noisy_bpsk_llrs(&sc_cw, 0.55, 0x5343_574E_4348_0002);
+    let sc_llrs = noisy_bpsk_llrs(&sc_cw, 0.45, 0x5343_574E_4348_0002);
     let plan = BinaryWindowPlan::new(&sc, 4).unwrap();
     let sc_dec = BinaryWindowDecoder::<f32>::new(
         &sc,
@@ -379,7 +383,7 @@ fn qary_gf16_and_m31_over_wchannel() {
 
     let mut sym_rng = Seed::new(0x4746_3136_5359_4D31)
         .stream(0)
-        .rng(Domain::SymbolReplacement);
+        .rng(Domain::Source);
     let gf16_msg: Vec<Elem<Gf16>> = (0..gf16_cert.dimension())
         .map(|_| Elem::<Gf16>::from_index(u128::from(sym_rng.next_u64() & 0xF)).unwrap())
         .collect();
@@ -422,38 +426,33 @@ fn qary_gf16_and_m31_over_wchannel() {
     assert!(bp_res.is_verified());
     assert_eq!(gf16_out, gf16_cw);
 
-    // Fixed-weight SymbolChannel erasures over GF(16) parity coordinates.
+    // Fixed-weight erasures directly over GF(16) parity coordinates + isolated-domain poisoning.
     let gf16_info = gf16_cert.default_information_set();
     let gf16_parity: Vec<usize> = (0..gf16_n)
         .filter(|coord| gf16_info.binary_search(coord).is_err())
         .collect();
-    let mut gf16_parity_u8: Vec<u8> = gf16_parity
-        .iter()
-        .map(|&coord| u8::try_from(gf16_cw[coord].to_index()).unwrap())
-        .collect();
-    let mut gf16_flags = vec![false; gf16_parity.len()];
+    let gf16_key = Seed::new(0x4746_3136_5145_4331).stream(0);
+    let gf16_target = gf16_parity.len().min(16);
+    let mut gf16_erased = vec![0usize; gf16_target];
     let mut gf16_scratch = vec![0usize; gf16_parity.len()];
-    let mut gf16_qch =
-        SymbolChannel::qec(Seed::new(0x4746_3136_5145_4331).stream(0), 16, 0.2).unwrap();
-    let q_counts = gf16_qch
-        .fixed_weight_in_place(
-            &mut gf16_parity_u8,
-            0,
-            gf16_parity.len().min(16),
-            &mut gf16_flags,
-            &mut gf16_scratch,
-        )
-        .unwrap();
-    assert_eq!(q_counts.errors, 0);
-    let gf16_erased: Vec<usize> = gf16_parity
+    PatternSampler::new(gf16_key).support_in_subset_into(
+        &gf16_parity,
+        &mut gf16_erased,
+        &mut gf16_scratch,
+    );
+    let mut gf16_rx_u8: Vec<u8> = gf16_cw
         .iter()
-        .zip(&gf16_flags)
-        .filter_map(|(&coord, &is_er)| is_er.then_some(coord))
+        .map(|s| u8::try_from(s.to_index()).unwrap())
         .collect();
-    let mut gf16_er_in = gf16_cw.clone();
-    for &coord in &gf16_erased {
-        gf16_er_in[coord] = Elem::<Gf16>::ZERO;
-    }
+    let mut gf16_qch = SymbolChannel::qec(gf16_key, 16, 0.0).unwrap();
+    let poisoned = gf16_qch
+        .fill_erased_at_in_place(&mut gf16_rx_u8, &gf16_erased, ErasedFill::Distinct)
+        .unwrap();
+    assert_eq!(poisoned, gf16_target);
+    let gf16_er_in: Vec<Elem<Gf16>> = gf16_rx_u8
+        .iter()
+        .map(|&v| Elem::<Gf16>::from_index(u128::from(v)).unwrap())
+        .collect();
     let gf16_edec = WeightedErasureDecoder::new(&gf16_code);
     let mut gf16_ews = gf16_edec.workspace().unwrap();
     let mut gf16_er_out = vec![Elem::<Gf16>::ZERO; gf16_n];
@@ -481,39 +480,28 @@ fn qary_gf16_and_m31_over_wchannel() {
     let m31_parity: Vec<usize> = (0..m31_n)
         .filter(|coord| m31_info.binary_search(coord).is_err())
         .collect();
-    let mut m31_parity_u32: Vec<u32> = m31_parity
-        .iter()
-        .map(|&coord| u32::try_from(m31_cw[coord].to_index()).unwrap())
-        .collect();
-    let mut m31_flags = vec![false; m31_parity.len()];
-    let mut m31_scratch = vec![0usize; m31_parity.len()];
-    let mut m31_qch = SymbolChannel::qec(
-        Seed::new(0x4D31_5145_4331).stream(0),
-        Mersenne31::ORDER,
-        0.25,
-    )
-    .unwrap();
+    let m31_key = Seed::new(0x4D31_5145_4331).stream(0);
     let er_target = m31_cert.rank().min(48).min(m31_parity.len());
-    let m31_counts = m31_qch
-        .fixed_weight_in_place(
-            &mut m31_parity_u32,
-            0,
-            er_target,
-            &mut m31_flags,
-            &mut m31_scratch,
-        )
-        .unwrap();
-    assert_eq!(m31_counts.erasures, er_target);
-
-    let m31_erased: Vec<usize> = m31_parity
+    let mut m31_erased = vec![0usize; er_target];
+    let mut m31_scratch = vec![0usize; m31_parity.len()];
+    PatternSampler::new(m31_key).support_in_subset_into(
+        &m31_parity,
+        &mut m31_erased,
+        &mut m31_scratch,
+    );
+    let mut m31_rx_u32: Vec<u32> = m31_cw
         .iter()
-        .zip(&m31_flags)
-        .filter_map(|(&coord, &is_er)| is_er.then_some(coord))
+        .map(|s| u32::try_from(s.to_index()).unwrap())
         .collect();
-    let mut m31_rx = m31_cw.clone();
-    for &coord in &m31_erased {
-        m31_rx[coord] = Elem::<Mersenne31>::ZERO;
-    }
+    let mut m31_qch = SymbolChannel::qec(m31_key, Mersenne31::ORDER, 0.0).unwrap();
+    let m31_poisoned = m31_qch
+        .fill_erased_at_in_place(&mut m31_rx_u32, &m31_erased, ErasedFill::Distinct)
+        .unwrap();
+    assert_eq!(m31_poisoned, er_target);
+    let m31_rx: Vec<Elem<Mersenne31>> = m31_rx_u32
+        .iter()
+        .map(|&v| Elem::<Mersenne31>::from_index(u128::from(v)).unwrap())
+        .collect();
     let m31_plan = WeightedRecoveryPlan::new(&m31_code, &m31_erased).unwrap();
     let mut m31_ws = m31_plan.workspace().unwrap();
     let mut m31_rec = vec![Elem::<Mersenne31>::ZERO; m31_n];

@@ -34,7 +34,7 @@ linear-code = { version = "0.2.1", default-features = false, features = ["matrix
 bp-engine = { version = "0.1.1", default-features = false }
 
 [dev-dependencies]
-wchannel = { git = "https://github.com/nanithefkuc/wchannel", tag = "v0.2.0" }
+wchannel = { git = "https://github.com/nanithefkuc/wchannel", tag = "v0.2.1" }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }

@@ -17,7 +17,7 @@ fgraph = "=0.1.1"
 linear-code = "=0.2.1"
 ratematch = "=0.1.1"
 softmetric = "=0.1.1"
-wchannel = { git = "https://github.com/nanithefkuc/wchannel", tag = "v0.2.0" }
+wchannel = { git = "https://github.com/nanithefkuc/wchannel", tag = "v0.2.1" }
 
 # Strictly permissive (MIT / Apache-2.0) competitors only.
 syndrome = "=0.6.1"
