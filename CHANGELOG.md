@@ -6,11 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-25
+
 ### Changed
 
 - Added injective rate-matching schedule fast paths that skip redundant
   contradiction-preflight passes during binary and q-ary dematching and HARQ
   combining. [#6](https://github.com/nanithefkuc/ldpc/issues/6).
+- Migrated integration tests to `wchannel v0.2.1` source-domain and erasure
+  helpers.
 
 ## [0.1.0] - 2026-12-21
 
