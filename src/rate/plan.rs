@@ -129,6 +129,7 @@ pub(crate) fn validate_harq_schedule(
     shortening: &Shortening,
     rounds: u32,
     obs_count: &[u32],
+    max_obs: u32,
     schedule: &Schedule,
 ) -> Result<(), Error> {
     if schedule.code_len() != shortening.code_len() {
@@ -137,6 +138,11 @@ pub(crate) fn validate_harq_schedule(
     let _ = shortening.bind(schedule)?;
     if rounds == u32::MAX {
         return Err(Error::EvidenceCapacity);
+    }
+    if let Ok(max_mult_u32) = u32::try_from(schedule.max_multiplicity())
+        && max_mult_u32 <= MAX_EVIDENCE_OBS - max_obs
+    {
+        return Ok(());
     }
     for (i, &count) in obs_count.iter().enumerate() {
         let mult = schedule.multiplicity(i);
