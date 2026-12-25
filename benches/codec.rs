@@ -19,12 +19,13 @@ use ldpc::construction::{
 };
 use ldpc::decode::{BatchWorkspace, BinaryDecoder, BpReport, QaryDecoder, decode_batch_into};
 use ldpc::encode::{BinaryEncoder, WeightedEncoder};
-use ldpc::rate::BinaryHarq;
+use ldpc::rate::{BinaryHarq, QaryHarq, RatePlan, dematch_binary_into, dematch_qary_into};
 use ldpc::recover::{BinaryRecoveryPlan, WeightedRecoveryPlan};
 use ldpc::window::{BinaryWindowDecoder, BinaryWindowPlan};
 use linear_code::code::{Code, Dimension, Gf1};
 use ratematch::schedule::{Schedule as RateSchedule, Shortening};
 use softmetric::channel::awgn_llr_into;
+use softmetric::llr::Llr;
 use softmetric::qary::QarySlab;
 use wchannel::binary::Bits;
 use wchannel::observation::BiAwgn;
@@ -429,6 +430,47 @@ fn bench_harq_combine(c: &mut Criterion) {
 
     let mut harq = BinaryHarq::<f32>::new(shortening).unwrap();
 
+    let plan_inj = RatePlan::new(
+        RateSchedule::circular(n, 24, 480, &shortened).unwrap(),
+        Shortening::new(n, &shortened).unwrap(),
+    )
+    .unwrap();
+    let mut dematch_f32_out = vec![0.0f32; n];
+    let rx1_i8: Vec<i8> = rx1
+        .iter()
+        .map(|&v| <i8 as Llr>::from_f32(v * 4.0))
+        .collect();
+    let mut dematch_i8_out = vec![0i8; n];
+
+    let q_n = 128usize;
+    let q_e = 96usize;
+    let q_order = Gf16::ORDER as usize;
+    let q_round1 = RateSchedule::circular(q_n, 0, q_e, &[]).unwrap();
+    let q_round2 = RateSchedule::circular(q_n, 64, q_e, &[]).unwrap();
+    let q_plan = RatePlan::unshortened(RateSchedule::circular(q_n, 0, q_e, &[]).unwrap()).unwrap();
+    let q_slab = |seed_bits: u64, seed_ch: u64| {
+        let bits = deterministic_bits_u8(q_e * 4, seed_bits);
+        let bit_llrs = noisy_bpsk_llrs(&bits, 0.65, seed_ch);
+        let mut raw_ll = vec![0.0f32; q_e * q_order];
+        for var in 0..q_e {
+            let bits_slice = &bit_llrs[var * 4..(var + 1) * 4];
+            let row = &mut raw_ll[var * q_order..(var + 1) * q_order];
+            for (sym, slot) in row.iter_mut().enumerate() {
+                *slot = bits_slice
+                    .iter()
+                    .enumerate()
+                    .filter(|&(b, _)| (sym >> b) & 1 != 0)
+                    .map(|(_, &llr)| -llr)
+                    .sum();
+            }
+        }
+        QarySlab::<Gf16>::from_log_likelihoods(&raw_ll).unwrap()
+    };
+    let q_rx1 = q_slab(0x4841_5251_0101, 0x4841_5251_0102);
+    let q_rx2 = q_slab(0x4841_5251_0103, 0x4841_5251_0104);
+    let mut dematch_q_out = vec![0.0f32; q_n * q_order];
+    let mut q_harq = QaryHarq::<Gf16>::new(Shortening::new(q_n, &[]).unwrap()).unwrap();
+
     let total_tx = (round1.tx_len() + round2.tx_len()) as u64;
     let mut group = c.benchmark_group("rate");
     group.throughput(Throughput::Elements(total_tx));
@@ -438,6 +480,56 @@ fn bench_harq_combine(c: &mut Criterion) {
             harq.combine(black_box(&round1), black_box(&rx1)).unwrap();
             harq.combine(black_box(&round2), black_box(&rx2)).unwrap();
             black_box(harq.channel());
+        });
+    });
+
+    group.throughput(Throughput::Elements(plan_inj.tx_len() as u64));
+    group.bench_function("dematch_binary_injective_f32", |b| {
+        b.iter(|| {
+            dematch_binary_into(
+                black_box(&plan_inj),
+                black_box(&rx1),
+                black_box(&mut dematch_f32_out),
+            )
+            .unwrap();
+        });
+    });
+    group.bench_function("dematch_binary_injective_i8", |b| {
+        b.iter(|| {
+            dematch_binary_into(
+                black_box(&plan_inj),
+                black_box(&rx1_i8),
+                black_box(&mut dematch_i8_out),
+            )
+            .unwrap();
+        });
+    });
+
+    group.throughput(Throughput::Elements(q_e as u64));
+    group.bench_function("dematch_qary_injective_gf16", |b| {
+        b.iter(|| {
+            dematch_qary_into(
+                black_box(&q_plan),
+                black_box(q_rx1.as_view()),
+                black_box(&mut dematch_q_out),
+            )
+            .unwrap();
+        });
+    });
+
+    group.throughput(Throughput::Elements(
+        (q_round1.tx_len() + q_round2.tx_len()) as u64,
+    ));
+    group.bench_function("harq_combine_qary_gf16", |b| {
+        b.iter(|| {
+            q_harq.reset();
+            q_harq
+                .combine(black_box(&q_round1), black_box(q_rx1.as_view()))
+                .unwrap();
+            q_harq
+                .combine(black_box(&q_round2), black_box(q_rx2.as_view()))
+                .unwrap();
+            black_box(q_harq.channel());
         });
     });
     group.finish();

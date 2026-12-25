@@ -7,6 +7,9 @@ use ratematch::schedule::{Schedule, Shortening};
 use softmetric::MetricError;
 use softmetric::qary::{QarySlab, QaryView};
 
+const STACK_ZERO_ORDER: usize = 256;
+const ZERO_ROW: [f32; STACK_ZERO_ORDER] = [0.0; STACK_ZERO_ORDER];
+
 #[inline]
 #[allow(clippy::cast_possible_truncation)]
 fn project_qary_diff(acc: f64, row_max: f64) -> f32 {
@@ -98,6 +101,28 @@ pub fn dematch_qary_into<F: Field>(
     let schedule = plan.schedule();
     let shortening = plan.shortening();
     let rx = received.as_slice();
+    let zero_idx =
+        usize::try_from(Elem::<F>::ZERO.to_index()).expect("validated field order fits usize");
+
+    if schedule.is_injective() {
+        if order <= STACK_ZERO_ORDER {
+            schedule.scatter_rows_into(rx, order, &ZERO_ROW[..order], out);
+        } else {
+            out.fill(0.0);
+            for (j, &code_idx) in schedule.tx_to_code().iter().enumerate() {
+                let dst_off = code_idx as usize * order;
+                let src_off = j * order;
+                out[dst_off..dst_off + order].copy_from_slice(&rx[src_off..src_off + order]);
+            }
+        }
+        for &s in shortening.indices() {
+            let coord = s as usize;
+            let dst = &mut out[coord * order..(coord + 1) * order];
+            dst.fill(f32::NEG_INFINITY);
+            dst[zero_idx] = 0.0;
+        }
+        return Ok(());
+    }
 
     // Pass 1: globally transactional empty-support preflight across all coordinates.
     for i in 0..n {
@@ -116,10 +141,9 @@ pub fn dematch_qary_into<F: Field>(
     }
 
     // Pass 2: normalize and write each coordinate row without allocating.
-    let zero_idx =
-        usize::try_from(Elem::<F>::ZERO.to_index()).expect("validated field order fits usize");
+    let has_shortening = !shortening.is_empty();
     for (i, dst) in out.chunks_exact_mut(order).enumerate() {
-        if shortening.contains(i) {
+        if has_shortening && shortening.contains(i) {
             dst.fill(f32::NEG_INFINITY);
             dst[zero_idx] = 0.0;
             continue;
@@ -182,6 +206,7 @@ pub struct QaryHarq<F: Field> {
     row_buf: Box<[f32]>,
     channel: QarySlab<F>,
     rounds: u32,
+    max_obs: u32,
 }
 
 impl<F: Field> QaryHarq<F> {
@@ -217,6 +242,7 @@ impl<F: Field> QaryHarq<F> {
             row_buf,
             channel,
             rounds: 0,
+            max_obs: 0,
         };
         harq.reset();
         Ok(harq)
@@ -241,6 +267,7 @@ impl<F: Field> QaryHarq<F> {
             view_mut.set_row_certain(coord, Elem::<F>::ZERO);
         }
         self.rounds = 0;
+        self.max_obs = 0;
     }
 
     /// Transactionally combines one retransmission round `(schedule, received)`
@@ -277,10 +304,40 @@ impl<F: Field> QaryHarq<F> {
             received.rows(),
             schedule.tx_len()
         );
-        validate_harq_schedule(&self.shortening, self.rounds, &self.obs_count, schedule)?;
+        validate_harq_schedule(
+            &self.shortening,
+            self.rounds,
+            &self.obs_count,
+            self.max_obs,
+            schedule,
+        )?;
 
         let order = self.order;
         let n = self.shortening.code_len();
+        if self.rounds == 0 && schedule.is_injective() {
+            let rx = received.as_slice();
+            let mut view_mut = self.channel.as_view_mut();
+            for (j, &code_idx) in schedule.tx_to_code().iter().enumerate() {
+                let i = code_idx as usize;
+                let rx_row = &rx[j * order..(j + 1) * order];
+                let acc_row = &mut self.accumulated[i * order..(i + 1) * order];
+                for (acc_slot, &rx_val) in acc_row.iter_mut().zip(rx_row) {
+                    *acc_slot = if rx_val == f32::NEG_INFINITY {
+                        f64::NEG_INFINITY
+                    } else {
+                        f64::from(rx_val)
+                    };
+                }
+                self.obs_count[i] = 1;
+                view_mut.set_row_log_likelihoods(i, rx_row)?;
+            }
+            if !schedule.tx_to_code().is_empty() {
+                self.max_obs = 1;
+            }
+            self.rounds = 1;
+            return Ok(());
+        }
+
         self.staged_acc.copy_from_slice(&self.accumulated);
         schedule.accumulate_rows_assign(
             received.as_slice(),
@@ -311,13 +368,18 @@ impl<F: Field> QaryHarq<F> {
         }
 
         core::mem::swap(&mut self.accumulated, &mut self.staged_acc);
+        let mut max_obs = self.max_obs;
         for i in 0..n {
             let mult = schedule.multiplicity(i);
             if mult == 0 {
                 continue;
             }
-            self.obs_count[i] +=
-                u32::try_from(mult).expect("validated round multiplicity fits u32");
+            let count = self.obs_count[i]
+                + u32::try_from(mult).expect("validated round multiplicity fits u32");
+            self.obs_count[i] = count;
+            if count > max_obs {
+                max_obs = count;
+            }
             let acc_row = &self.accumulated[i * order..(i + 1) * order];
             let mut row_max = f64::NEG_INFINITY;
             for &v in acc_row {
@@ -332,6 +394,7 @@ impl<F: Field> QaryHarq<F> {
                 .as_view_mut()
                 .set_row_log_likelihoods(i, &self.row_buf)?;
         }
+        self.max_obs = max_obs;
         self.rounds += 1;
         Ok(())
     }
@@ -387,6 +450,7 @@ mod tests {
 
     type Gf4 = FiniteField<2, 2, Polynomial<0x7>>;
     type Gf4Normal = FiniteField<2, 2, Normal<0x7, 2>>;
+    type Gf9 = FiniteField<2, 9, Polynomial<0x203>>;
     type Gf64Tower = FiniteField<2, 64, Extension<Rijndael64, 2>>;
 
     #[test]
@@ -636,6 +700,227 @@ mod tests {
         let rx_empty = QarySlab::<Gf4>::uniform(0).unwrap();
         assert_eq!(
             harq.combine(&empty_sched, rx_empty.as_view()),
+            Err(Error::EvidenceCapacity)
+        );
+    }
+
+    #[test]
+    fn dematch_qary_injective_stack_and_fallback_branches() {
+        // Stack path (order = 4 <= STACK_ZERO_ORDER): bijective, punctured, shortened.
+        let bij = RatePlan::unshortened(Schedule::permutation(&[2, 0, 1]).unwrap()).unwrap();
+        let bij_rx = QarySlab::<Gf4>::from_log_likelihoods(&[
+            0.0,
+            -1.0,
+            -2.0,
+            -3.0,
+            -2.0,
+            0.0,
+            -1.0,
+            f32::NEG_INFINITY,
+            -3.0,
+            -2.0,
+            0.0,
+            -1.0,
+        ])
+        .unwrap();
+        let mut bij_out = [9.0f32; 12];
+        dematch_qary_into(&bij, bij_rx.as_view(), &mut bij_out).unwrap();
+        assert_eq!(&bij_out[0..4], &[-2.0, 0.0, -1.0, f32::NEG_INFINITY]);
+        assert_eq!(&bij_out[4..8], &[-3.0, -2.0, 0.0, -1.0]);
+        assert_eq!(&bij_out[8..12], &[0.0, -1.0, -2.0, -3.0]);
+
+        let inj_plan = RatePlan::new(
+            Schedule::keep(4, &[3, 1]).unwrap(),
+            Shortening::new(4, &[0]).unwrap(),
+        )
+        .unwrap();
+        let inj_rx = QarySlab::<Gf4>::from_log_likelihoods(&[
+            0.0,
+            -1.0,
+            -2.0,
+            f32::NEG_INFINITY,
+            -3.0,
+            0.0,
+            -1.0,
+            -2.0,
+        ])
+        .unwrap();
+        let mut inj_out = [9.0f32; 16];
+        dematch_qary_into(&inj_plan, inj_rx.as_view(), &mut inj_out).unwrap();
+        assert_eq!(
+            &inj_out[0..4],
+            &[0.0, f32::NEG_INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY]
+        );
+        assert_eq!(&inj_out[4..8], &[-3.0, 0.0, -1.0, -2.0]);
+        assert_eq!(&inj_out[8..12], &[0.0; 4]);
+        assert_eq!(&inj_out[12..16], &[0.0, -1.0, -2.0, f32::NEG_INFINITY]);
+
+        // Fallback path (order = 512 > STACK_ZERO_ORDER): punctured + shortened + transmitted.
+        let order = usize::try_from(Gf9::ORDER).unwrap();
+        let mut raw_fb = vec![-1.0f32; 2 * order];
+        raw_fb[5] = 0.0;
+        raw_fb[order + 7] = 0.0;
+        let fb_rx = QarySlab::<Gf9>::from_log_likelihoods(&raw_fb).unwrap();
+        let mut fb_out = vec![99.0f32; 4 * order];
+        dematch_qary_into(&inj_plan, fb_rx.as_view(), &mut fb_out).unwrap();
+        assert_eq!(fb_out[0], 0.0);
+        assert!(fb_out[1..order].iter().all(|&v| v == f32::NEG_INFINITY));
+        assert_eq!(&fb_out[order..2 * order], &raw_fb[order..2 * order]);
+        assert!(fb_out[2 * order..3 * order].iter().all(|&v| v == 0.0));
+        assert_eq!(&fb_out[3 * order..4 * order], &raw_fb[0..order]);
+    }
+
+    fn combine_qary_reference<F: Field>(
+        harq: &mut QaryHarq<F>,
+        schedule: &Schedule,
+        received: QaryView<'_, F>,
+    ) -> Result<(), Error> {
+        let order = harq.order;
+        let n = harq.shortening.code_len();
+        harq.staged_acc.copy_from_slice(&harq.accumulated);
+        schedule.accumulate_rows_assign(
+            received.as_slice(),
+            order,
+            &mut harq.staged_acc,
+            |acc_row, rx_row| {
+                for (acc_slot, &rx_val) in acc_row.iter_mut().zip(rx_row) {
+                    if rx_val == f32::NEG_INFINITY {
+                        *acc_slot = f64::NEG_INFINITY;
+                    } else if *acc_slot != f64::NEG_INFINITY {
+                        *acc_slot += f64::from(rx_val);
+                    }
+                }
+            },
+        );
+        for i in 0..n {
+            let row = &harq.staged_acc[i * order..(i + 1) * order];
+            let mut row_max = f64::NEG_INFINITY;
+            for &v in row {
+                if v > row_max {
+                    row_max = v;
+                }
+            }
+            if !row_max.is_finite() {
+                return Err(Error::ContradictoryEvidence { coordinate: i });
+            }
+        }
+        core::mem::swap(&mut harq.accumulated, &mut harq.staged_acc);
+        let mut max_obs = harq.max_obs;
+        for i in 0..n {
+            let mult = schedule.multiplicity(i);
+            if mult == 0 {
+                continue;
+            }
+            let count = harq.obs_count[i] + u32::try_from(mult).unwrap();
+            harq.obs_count[i] = count;
+            if count > max_obs {
+                max_obs = count;
+            }
+            let acc_row = &harq.accumulated[i * order..(i + 1) * order];
+            let mut row_max = f64::NEG_INFINITY;
+            for &v in acc_row {
+                if v > row_max {
+                    row_max = v;
+                }
+            }
+            for (dst, &acc) in harq.row_buf.iter_mut().zip(acc_row) {
+                *dst = project_qary_diff(acc, row_max);
+            }
+            harq.channel
+                .as_view_mut()
+                .set_row_log_likelihoods(i, &harq.row_buf)?;
+        }
+        harq.max_obs = max_obs;
+        harq.rounds += 1;
+        Ok(())
+    }
+
+    #[test]
+    fn qary_harq_fast_path_matches_reference_and_smallest_contradiction() {
+        let mut fast = QaryHarq::<Gf4>::new(Shortening::new(4, &[3]).unwrap()).unwrap();
+        let mut slow = QaryHarq::<Gf4>::new(Shortening::new(4, &[3]).unwrap()).unwrap();
+
+        // Empty round 0 leaves max_obs == 0.
+        let empty = Schedule::keep(4, &[]).unwrap();
+        let empty_rx = QarySlab::<Gf4>::uniform(0).unwrap();
+        fast.combine(&empty, empty_rx.as_view()).unwrap();
+        assert_eq!(fast.rounds(), 1);
+        assert_eq!(fast.max_obs, 0);
+        fast.reset();
+        assert_eq!(fast, slow);
+
+        // Round 1 (rounds == 0 && injective) takes fast path.
+        let r1 = Schedule::keep(4, &[2, 0]).unwrap();
+        let rx1 = QarySlab::<Gf4>::from_log_likelihoods(&[
+            0.0,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+            0.0,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+        ])
+        .unwrap();
+        fast.combine(&r1, rx1.as_view()).unwrap();
+        combine_qary_reference(&mut slow, &r1, rx1.as_view()).unwrap();
+        assert_eq!(fast.rounds(), slow.rounds());
+        assert_eq!(fast.max_obs, slow.max_obs);
+        assert_eq!(fast.obs_count, slow.obs_count);
+        assert_eq!(fast.accumulated, slow.accumulated);
+        assert_eq!(fast.channel().as_slice(), slow.channel().as_slice());
+
+        // Cross-round contradiction lists coord 2 before coord 0: must report coord 0 and rollback.
+        let rx_bad = QarySlab::<Gf4>::from_log_likelihoods(&[
+            f32::NEG_INFINITY,
+            0.0,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+            0.0,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+        ])
+        .unwrap();
+        let snap_chan = fast.channel().as_slice().to_vec();
+        let snap_acc = fast.accumulated.to_vec();
+        let snap_obs = fast.obs_count.to_vec();
+        assert_eq!(
+            fast.combine(&r1, rx_bad.as_view()),
+            Err(Error::ContradictoryEvidence { coordinate: 0 })
+        );
+        assert_eq!(fast.rounds(), 1);
+        assert_eq!(fast.max_obs, 1);
+        assert_eq!(fast.obs_count.as_ref(), snap_obs.as_slice());
+        assert_eq!(fast.accumulated.as_ref(), snap_acc.as_slice());
+        assert_eq!(fast.channel().as_slice(), snap_chan.as_slice());
+
+        // Round 2 updates staged_acc/row_buf -> full derived PartialEq equality holds.
+        let r2 = Schedule::keep(4, &[1, 0]).unwrap();
+        let rx2 = QarySlab::<Gf4>::from_log_likelihoods(&[
+            -1.0,
+            0.0,
+            -2.0,
+            -3.0,
+            f32::NEG_INFINITY,
+            0.0,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+        ])
+        .unwrap();
+        fast.combine(&r2, rx2.as_view()).unwrap();
+        combine_qary_reference(&mut slow, &r2, rx2.as_view()).unwrap();
+        assert_eq!(fast, slow);
+
+        // max_obs == MAX_EVIDENCE_OBS exercises fallback scan.
+        fast.obs_count[0] = MAX_EVIDENCE_OBS;
+        fast.max_obs = MAX_EVIDENCE_OBS;
+        let r_other = Schedule::keep(4, &[1]).unwrap();
+        let rx_other = QarySlab::<Gf4>::uniform(1).unwrap();
+        fast.combine(&r_other, rx_other.as_view()).unwrap();
+        let r_full = Schedule::keep(4, &[0]).unwrap();
+        assert_eq!(
+            fast.combine(&r_full, rx_other.as_view()),
             Err(Error::EvidenceCapacity)
         );
     }

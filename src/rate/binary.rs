@@ -115,13 +115,22 @@ pub fn dematch_binary_into<L: Llr>(
     let schedule = plan.schedule();
     let shortening = plan.shortening();
 
+    if schedule.is_injective() {
+        schedule.scatter_into(received, L::default(), out);
+        softmetric::ops::canonicalize_in_place(out);
+        for &s in shortening.indices() {
+            out[s as usize] = L::INFINITY;
+        }
+        return Ok(());
+    }
+
     // Pass 1: contradiction preflight across every coordinate before touching `out`.
     for i in 0..n {
         let fibre = schedule.fibre(i);
-        if fibre.is_empty() {
+        if fibre.len() <= 1 {
             continue;
         }
-        let mut has_pos_inf = shortening.contains(i);
+        let mut has_pos_inf = false;
         let mut has_neg_inf = false;
         for &j in fibre {
             let v = received[j as usize].canonicalize();
@@ -139,8 +148,9 @@ pub fn dematch_binary_into<L: Llr>(
     }
 
     // Pass 2: stack-local widened accumulation with zero heap allocation.
+    let has_shortening = !shortening.is_empty();
     for (i, slot) in out.iter_mut().enumerate() {
-        if shortening.contains(i) {
+        if has_shortening && shortening.contains(i) {
             *slot = L::INFINITY;
             continue;
         }
@@ -175,6 +185,8 @@ pub struct BinaryHarq<L: Llr> {
     obs_count: Box<[u32]>,
     channel: Box<[L]>,
     rounds: u32,
+    has_rx_inf: bool,
+    max_obs: u32,
 }
 
 impl<L: Llr> BinaryHarq<L> {
@@ -199,6 +211,8 @@ impl<L: Llr> BinaryHarq<L> {
             obs_count,
             channel,
             rounds: 0,
+            has_rx_inf: false,
+            max_obs: 0,
         };
         harq.reset();
         Ok(harq)
@@ -219,6 +233,8 @@ impl<L: Llr> BinaryHarq<L> {
             self.channel[idx] = L::INFINITY;
         }
         self.rounds = 0;
+        self.has_rx_inf = false;
+        self.max_obs = 0;
     }
 
     /// Transactionally combines one retransmission round `(schedule, received)`
@@ -254,7 +270,101 @@ impl<L: Llr> BinaryHarq<L> {
             received.len(),
             schedule.tx_len()
         );
-        validate_harq_schedule(&self.shortening, self.rounds, &self.obs_count, schedule)?;
+        validate_harq_schedule(
+            &self.shortening,
+            self.rounds,
+            &self.obs_count,
+            self.max_obs,
+            schedule,
+        )?;
+
+        let injective = schedule.is_injective();
+        if !self.has_rx_inf && injective {
+            let mut saw_inf = false;
+            let mut max_obs = self.max_obs;
+            if self.rounds == 0 {
+                for (&code_idx, &raw) in schedule.tx_to_code().iter().zip(received) {
+                    let i = code_idx as usize;
+                    let v = raw.canonicalize();
+                    if v.is_infinite() {
+                        saw_inf = true;
+                        if v.is_negative() {
+                            self.neg_inf[i] = 1;
+                        } else {
+                            self.pos_inf[i] = 1;
+                        }
+                    }
+                    self.evidence[i] = Evidence::new(v);
+                    self.obs_count[i] = 1;
+                    self.channel[i] = v;
+                }
+                if !received.is_empty() {
+                    max_obs = 1;
+                }
+            } else {
+                for (&code_idx, &raw) in schedule.tx_to_code().iter().zip(received) {
+                    let i = code_idx as usize;
+                    let v = raw.canonicalize();
+                    if v.is_infinite() {
+                        saw_inf = true;
+                        if v.is_negative() {
+                            self.neg_inf[i] += 1;
+                        } else {
+                            self.pos_inf[i] += 1;
+                        }
+                    }
+                    let ev = &mut self.evidence[i];
+                    ev.add(v);
+                    let count = self.obs_count[i] + 1;
+                    self.obs_count[i] = count;
+                    if count > max_obs {
+                        max_obs = count;
+                    }
+                    self.channel[i] = ev.posterior();
+                }
+            }
+            if saw_inf {
+                self.has_rx_inf = true;
+            }
+            self.max_obs = max_obs;
+            self.rounds += 1;
+            return Ok(());
+        }
+
+        if softmetric::ops::all_finite(received) {
+            let mut max_obs = self.max_obs;
+            if injective {
+                for (&code_idx, &raw) in schedule.tx_to_code().iter().zip(received) {
+                    let i = code_idx as usize;
+                    let ev = &mut self.evidence[i];
+                    ev.add(raw);
+                    let count = self.obs_count[i] + 1;
+                    self.obs_count[i] = count;
+                    if count > max_obs {
+                        max_obs = count;
+                    }
+                    self.channel[i] = ev.posterior();
+                }
+            } else {
+                schedule.accumulate_assign(received, &mut self.evidence, |ev, &raw| ev.add(raw));
+                for i in 0..self.shortening.code_len() {
+                    let mult = schedule.multiplicity(i);
+                    if mult == 0 {
+                        continue;
+                    }
+                    let count = self.obs_count[i]
+                        + u32::try_from(mult).expect("validated round multiplicity fits u32");
+                    self.obs_count[i] = count;
+                    if count > max_obs {
+                        max_obs = count;
+                    }
+                    self.channel[i] = self.evidence[i].posterior();
+                }
+            }
+            self.max_obs = max_obs;
+            self.rounds += 1;
+            return Ok(());
+        }
 
         let n = self.shortening.code_len();
         for i in 0..n {
@@ -279,6 +389,8 @@ impl<L: Llr> BinaryHarq<L> {
             }
         }
 
+        let mut saw_inf = false;
+        let mut max_obs = self.max_obs;
         for i in 0..n {
             let fibre = schedule.fibre(i);
             if fibre.is_empty() {
@@ -288,6 +400,7 @@ impl<L: Llr> BinaryHarq<L> {
             for &j in fibre {
                 let v = received[j as usize].canonicalize();
                 if v.is_infinite() {
+                    saw_inf = true;
                     if v.is_negative() {
                         self.neg_inf[i] += 1;
                     } else {
@@ -296,10 +409,18 @@ impl<L: Llr> BinaryHarq<L> {
                 }
                 ev.add(v);
             }
-            self.obs_count[i] +=
-                u32::try_from(fibre.len()).expect("validated round multiplicity fits u32");
+            let count = self.obs_count[i]
+                + u32::try_from(fibre.len()).expect("validated round multiplicity fits u32");
+            self.obs_count[i] = count;
+            if count > max_obs {
+                max_obs = count;
+            }
             self.channel[i] = ev.posterior();
         }
+        if saw_inf {
+            self.has_rx_inf = true;
+        }
+        self.max_obs = max_obs;
         self.rounds += 1;
         Ok(())
     }
@@ -552,6 +673,209 @@ mod tests {
             ),
             Err(Error::ContradictoryEvidence { coordinate: 0 })
         );
+    }
+
+    #[test]
+    fn dematch_binary_injective_modes_and_canonicalization() {
+        // Bijective f32 with NaN, -0.0, clamping, and ±INFINITY.
+        let bij = RatePlan::unshortened(Schedule::permutation(&[2, 0, 3, 1]).unwrap()).unwrap();
+        let mut out_f32 = [99.0f32; 4];
+        dematch_binary_into(
+            &bij,
+            &[f32::NAN, -0.0, 2.0e6, f32::NEG_INFINITY],
+            &mut out_f32,
+        )
+        .unwrap();
+        assert_eq!(out_f32[0].to_bits(), 0.0f32.to_bits());
+        assert_eq!(out_f32[1], f32::NEG_INFINITY);
+        assert_eq!(out_f32[2].to_bits(), 0.0f32.to_bits());
+        assert_eq!(out_f32[3], <f32 as Llr>::MAX);
+
+        // Punctured + shortened i8 with i8::MIN, gap codes, and ±INFINITY.
+        let sched = Schedule::keep(5, &[3, 1, 4]).unwrap();
+        let plan = RatePlan::new(sched, Shortening::new(5, &[0]).unwrap()).unwrap();
+        let mut out_i8 = [42i8; 5];
+        dematch_binary_into(&plan, &[i8::MIN, 100, -<i8 as Llr>::INFINITY], &mut out_i8).unwrap();
+        assert_eq!(
+            out_i8,
+            [
+                <i8 as Llr>::INFINITY,
+                <i8 as Llr>::MAX,
+                0,
+                -<i8 as Llr>::MAX,
+                -<i8 as Llr>::INFINITY,
+            ]
+        );
+
+        // Punctured + shortened i16 with i16::MIN, gap code, and +INFINITY.
+        let mut out_i16 = [42i16; 5];
+        dematch_binary_into(
+            &plan,
+            &[i16::MIN, 20_000, <i16 as Llr>::INFINITY],
+            &mut out_i16,
+        )
+        .unwrap();
+        assert_eq!(
+            out_i16,
+            [
+                <i16 as Llr>::INFINITY,
+                <i16 as Llr>::MAX,
+                0,
+                -<i16 as Llr>::MAX,
+                <i16 as Llr>::INFINITY,
+            ]
+        );
+
+        // Empty injective schedule.
+        let empty = RatePlan::unshortened(Schedule::identity(0).unwrap()).unwrap();
+        dematch_binary_into::<f32>(&empty, &[], &mut []).unwrap();
+    }
+
+    fn combine_binary_reference<L: Llr>(
+        harq: &mut BinaryHarq<L>,
+        schedule: &Schedule,
+        received: &[L],
+    ) -> Result<(), Error> {
+        let n = harq.shortening.code_len();
+        for i in 0..n {
+            let fibre = schedule.fibre(i);
+            if fibre.is_empty() {
+                continue;
+            }
+            let mut pos = harq.pos_inf[i] > 0;
+            let mut neg = harq.neg_inf[i] > 0;
+            for &j in fibre {
+                let v = received[j as usize].canonicalize();
+                if v.is_infinite() {
+                    if v.is_negative() {
+                        neg = true;
+                    } else {
+                        pos = true;
+                    }
+                }
+                if pos && neg {
+                    return Err(Error::ContradictoryEvidence { coordinate: i });
+                }
+            }
+        }
+        let mut saw_inf = false;
+        let mut max_obs = harq.max_obs;
+        for i in 0..n {
+            let fibre = schedule.fibre(i);
+            if fibre.is_empty() {
+                continue;
+            }
+            let ev = &mut harq.evidence[i];
+            for &j in fibre {
+                let v = received[j as usize].canonicalize();
+                if v.is_infinite() {
+                    saw_inf = true;
+                    if v.is_negative() {
+                        harq.neg_inf[i] += 1;
+                    } else {
+                        harq.pos_inf[i] += 1;
+                    }
+                }
+                ev.add(v);
+            }
+            let count = harq.obs_count[i] + u32::try_from(fibre.len()).unwrap();
+            harq.obs_count[i] = count;
+            if count > max_obs {
+                max_obs = count;
+            }
+            harq.channel[i] = ev.posterior();
+        }
+        harq.has_rx_inf |= saw_inf;
+        harq.max_obs = max_obs;
+        harq.rounds += 1;
+        Ok(())
+    }
+
+    #[test]
+    fn binary_harq_fast_paths_match_reference_and_rollback_contradictions() {
+        let sh = Shortening::new(5, &[4]).unwrap();
+        let mut fast = BinaryHarq::<f32>::new(Shortening::new(5, &[4]).unwrap()).unwrap();
+        let mut slow = BinaryHarq::<f32>::new(sh).unwrap();
+
+        // Round 1: rounds == 0 && injective, finite + NaN + -0.0.
+        let r1 = Schedule::keep(5, &[2, 0, 1]).unwrap();
+        let rx1 = [1.5f32, f32::NAN, -0.0];
+        fast.combine(&r1, &rx1).unwrap();
+        combine_binary_reference(&mut slow, &r1, &rx1).unwrap();
+        assert_eq!(fast, slow);
+        assert_eq!(fast.channel()[0].to_bits(), 0.0f32.to_bits());
+        assert_eq!(fast.channel()[1].to_bits(), 0.0f32.to_bits());
+
+        // Round 2: rounds > 0 && !has_rx_inf && injective, introduces +INF and -INF.
+        let r2 = Schedule::keep(5, &[3, 0, 2]).unwrap();
+        let rx2 = [f32::NEG_INFINITY, f32::INFINITY, 2.5];
+        fast.combine(&r2, &rx2).unwrap();
+        combine_binary_reference(&mut slow, &r2, &rx2).unwrap();
+        assert_eq!(fast, slow);
+        assert!(fast.has_rx_inf);
+
+        // Round 3: has_rx_inf && injective && all_finite (skips Pass 1 safely).
+        let r3 = Schedule::keep(5, &[1, 0]).unwrap();
+        let rx3 = [-3.0f32, 4.0];
+        fast.combine(&r3, &rx3).unwrap();
+        combine_binary_reference(&mut slow, &r3, &rx3).unwrap();
+        assert_eq!(fast, slow);
+
+        // Round 4: has_rx_inf && !injective && all_finite (accumulate_assign path).
+        let r4 = Schedule::from_indices(5, &[1, 2, 1]).unwrap();
+        let rx4 = [1.0f32, 2.0, 5.0];
+        fast.combine(&r4, &rx4).unwrap();
+        combine_binary_reference(&mut slow, &r4, &rx4).unwrap();
+        assert_eq!(fast, slow);
+
+        // Round 5: has_rx_inf && injective && NaN (all_finite == false -> Pass 1, no false contradiction).
+        let r5 = Schedule::keep(5, &[0, 3]).unwrap();
+        let rx5 = [f32::NAN, f32::NEG_INFINITY];
+        fast.combine(&r5, &rx5).unwrap();
+        combine_binary_reference(&mut slow, &r5, &rx5).unwrap();
+        assert_eq!(fast, slow);
+
+        // Cross-round injective contradiction rollback must report smallest coordinate (0 < 3)
+        // even though schedule lists coordinate 3 first.
+        let pre_rounds = fast.rounds();
+        let pre_chan = fast.channel().to_vec();
+        let pre_obs = fast.obs_count.to_vec();
+        let pre_pos = fast.pos_inf.to_vec();
+        let pre_neg = fast.neg_inf.to_vec();
+        let pre_max = fast.max_obs;
+        let bad_inj = Schedule::keep(5, &[3, 0, 1]).unwrap();
+        assert_eq!(
+            fast.combine(&bad_inj, &[f32::INFINITY, f32::NEG_INFINITY, 9.0]),
+            Err(Error::ContradictoryEvidence { coordinate: 0 })
+        );
+        assert_eq!(fast.rounds(), pre_rounds);
+        assert_eq!(fast.channel(), pre_chan.as_slice());
+        assert_eq!(fast.obs_count.as_ref(), pre_obs.as_slice());
+        assert_eq!(fast.pos_inf.as_ref(), pre_pos.as_slice());
+        assert_eq!(fast.neg_inf.as_ref(), pre_neg.as_slice());
+        assert_eq!(fast.max_obs, pre_max);
+
+        // max_obs == MAX_EVIDENCE_OBS forces per-coordinate scan: other coord still succeeds.
+        fast.obs_count[0] = MAX_EVIDENCE_OBS;
+        fast.max_obs = MAX_EVIDENCE_OBS;
+        let other = Schedule::keep(5, &[1]).unwrap();
+        fast.combine(&other, &[1.0]).unwrap();
+        let full = Schedule::keep(5, &[0]).unwrap();
+        assert_eq!(fast.combine(&full, &[1.0]), Err(Error::EvidenceCapacity));
+        assert_eq!(fast.obs_count[0], MAX_EVIDENCE_OBS);
+
+        fast.reset();
+        slow.reset();
+        assert_eq!(fast, slow);
+        assert!(!fast.has_rx_inf);
+        assert_eq!(fast.max_obs, 0);
+
+        // Empty rounds == 0 injective combine leaves max_obs == 0.
+        let empty = Schedule::keep(5, &[]).unwrap();
+        fast.combine(&empty, &[]).unwrap();
+        assert_eq!(fast.rounds(), 1);
+        assert_eq!(fast.max_obs, 0);
+        assert!(!fast.has_rx_inf);
     }
 
     #[test]

@@ -1302,6 +1302,66 @@ fn rate_matching_and_harq_never_allocate() {
         q_harq.reset();
         q_harq.combine(&r_ok, q_r1_rx.as_view()).unwrap();
     });
+
+    // Injective fast-path dematch and HARQ combining.
+    let inj_plan = RatePlan::new(
+        RateSchedule::keep(4, &[3, 1]).unwrap(),
+        Shortening::new(4, &[0]).unwrap(),
+    )
+    .unwrap();
+    let mut inj_f32 = [0.0f32; 4];
+    assert_zero_allocs("dematch_binary_into injective f32", || {
+        dematch_binary_into(&inj_plan, &[1.5f32, -2.5], &mut inj_f32).unwrap();
+    });
+    let mut inj_i8 = [0i8; 4];
+    assert_zero_allocs("dematch_binary_into injective i8", || {
+        dematch_binary_into(&inj_plan, &[12i8, -9], &mut inj_i8).unwrap();
+    });
+    let mut inj_q_out = [0.0f32; 16];
+    assert_zero_allocs("dematch_qary_into injective Gf4", || {
+        dematch_qary_into(&inj_plan, q_r1_rx.as_view(), &mut inj_q_out).unwrap();
+    });
+    let q256_rx = QarySlab::<Gf256>::uniform(2).unwrap();
+    let mut inj_q256_out = vec![0.0f32; 4 * usize::try_from(<Gf256 as fgf::Field>::ORDER).unwrap()];
+    assert_zero_allocs("dematch_qary_into injective Gf256", || {
+        dematch_qary_into(&inj_plan, q256_rx.as_view(), &mut inj_q256_out).unwrap();
+    });
+
+    let mut b_fast = BinaryHarq::<f32>::new(Shortening::new(4, &[0]).unwrap()).unwrap();
+    let r_inj = RateSchedule::keep(4, &[3, 1]).unwrap();
+    let r_rep = RateSchedule::from_indices(4, &[1, 3, 1]).unwrap();
+    assert_zero_allocs("BinaryHarq injective rounds==0 fast path", || {
+        b_fast.combine(&r_inj, &[1.0, -2.0]).unwrap();
+    });
+    assert_zero_allocs("BinaryHarq injective !has_rx_inf fast path", || {
+        b_fast.combine(&r_inj, &[2.0, f32::NEG_INFINITY]).unwrap();
+    });
+    assert_zero_allocs(
+        "BinaryHarq has_rx_inf all_finite injective fast path",
+        || {
+            b_fast.combine(&r_inj, &[3.0, -1.0]).unwrap();
+        },
+    );
+    assert_zero_allocs(
+        "BinaryHarq has_rx_inf all_finite non-injective fast path",
+        || {
+            b_fast.combine(&r_rep, &[1.0, 2.0, -0.5]).unwrap();
+        },
+    );
+
+    let mut q_fast = QaryHarq::<Gf4>::new(Shortening::new(4, &[0]).unwrap()).unwrap();
+    assert_zero_allocs("QaryHarq injective rounds==0 fast path", || {
+        q_fast.combine(&r_inj, q_r1_rx.as_view()).unwrap();
+    });
+    assert_zero_allocs("QaryHarq injective rounds>0 accepted", || {
+        q_fast.combine(&r_inj, q_r1_rx.as_view()).unwrap();
+    });
+    assert_zero_allocs("QaryHarq injective rounds>0 rejected", || {
+        assert_eq!(
+            q_fast.combine(&r_inj, q_bad_rx.as_view()),
+            Err(Error::ContradictoryEvidence { coordinate: 3 })
+        );
+    });
 }
 
 #[test]
